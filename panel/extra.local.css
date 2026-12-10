@@ -1,0 +1,123 @@
+/* Dockly LOCAL styles — Phase 2 cckeys widget (Claude session keys).
+   Git-ignored, so upstream updates never clobber it. Blends with Dockly's glass theme. */
+
+.cck {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+  gap: 10px;
+  position: relative;
+}
+
+.cck-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex: 0 0 auto; }
+.cck-title { font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+.cck-sum { font-size: 13px; opacity: .72; }
+
+/* ---- the key grid ---- */
+.cck-keys {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-auto-rows: minmax(92px, 1fr);
+  gap: 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cck-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 11px 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 18px;
+  color: #eef2fa;
+  background: rgba(255, 255, 255, .05);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .12s ease, box-shadow .2s ease, background .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cck-key::before {                 /* the status colour wash + left bar */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--k, transparent); opacity: .16; pointer-events: none;
+}
+.cck-key::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: var(--k, transparent); pointer-events: none;
+}
+.cck-key.tapped { transform: scale(.96); }
+.cck-key:active { transform: scale(.96); }
+
+/* status colours */
+.cck-key.needs   { --k: #ffcf3f; box-shadow: 0 0 0 1px rgba(255,207,63,.35), 0 6px 20px rgba(255,207,63,.12); }
+.cck-key.working { --k: #4f9dff; }
+.cck-key.done    { --k: #37d08a; }
+.cck-key.error   { --k: #ff5d5d; box-shadow: 0 0 0 1px rgba(255,93,93,.4); }
+.cck-key.idle    { --k: #8b93a7; opacity: .72; }
+
+/* a gentle pulse on the ones that want you */
+.cck-key.needs { animation: cckPulse 1.8s ease-in-out infinite; }
+@keyframes cckPulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255,207,63,.35), 0 6px 20px rgba(255,207,63,.10); }
+  50%      { box-shadow: 0 0 0 1px rgba(255,207,63,.65), 0 8px 26px rgba(255,207,63,.22); }
+}
+
+.cck-k-top { display: flex; align-items: center; gap: 6px; }
+.cck-k-name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cck-k-bg { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; padding: 1px 5px; border-radius: 6px; background: rgba(255,255,255,.14); opacity: .85; }
+.cck-k-state { font-size: 12px; font-weight: 600; color: var(--k); filter: brightness(1.15); }
+.cck-k-snip { font-size: 12px; line-height: 1.3; opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cck-k-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; opacity: .6; }
+.cck-k-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.08); }
+.cck-k-bar i { display: block; height: 100%; background: var(--k); opacity: .85; }
+
+.cck-empty { grid-column: 1 / -1; align-self: center; text-align: center; opacity: .7; font-size: 14px; line-height: 1.5; }
+.cck-empty code { background: rgba(255,255,255,.1); padding: 1px 6px; border-radius: 6px; }
+
+/* ---- action keys ---- */
+.cck-acts { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.cck-act {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 15px 10px; border-radius: 16px; font-size: 15px; font-weight: 700;
+  border: 1px solid rgba(255,255,255,.12); color: #eef2fa; background: rgba(255,255,255,.06);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s ease, filter .15s ease;
+}
+.cck-act:active { transform: scale(.97); }
+.cck-act.allow { background: rgba(55,208,138,.18); border-color: rgba(55,208,138,.45); }
+.cck-act.deny  { background: rgba(255,93,93,.16); border-color: rgba(255,93,93,.4); }
+.cck-act.new   { background: rgba(79,157,255,.16); border-color: rgba(79,157,255,.42); }
+.cck-act.dim   { opacity: .4; }
+.cck-badge { font-size: 12px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: rgba(0,0,0,.35); display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---- toast ---- */
+.cck-toast {
+  position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 18px);
+  background: rgba(18,24,38,.96); color: #eef2fa; padding: 9px 15px; border-radius: 12px; font-size: 13px;
+  border: 1px solid rgba(255,255,255,.12); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; max-width: 85%; text-align: center;
+}
+.cck-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.cck-toast.bad { border-color: rgba(255,93,93,.5); }
+
+/* ---- new-session sheet ---- */
+.cck-sheet-wrap:empty { display: none; }
+.cck-sheet {
+  position: absolute; inset: 0; z-index: 5; margin: auto; align-self: center;
+  display: flex; flex-direction: column; gap: 11px; justify-content: center;
+  padding: 20px; background: rgba(11,15,23,.97); border-radius: 20px; border: 1px solid rgba(255,255,255,.12);
+}
+.cck-sheet-t { font-size: 17px; font-weight: 700; }
+.cck-sheet-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.cck-sheet label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; opacity: .8; }
+.cck-sheet select, .cck-sheet input {
+  font-size: 15px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06); color: #eef2fa; width: 100%;
+}
+.cck-sheet-b { display: flex; gap: 10px; margin-top: 4px; }
+.cck-sheet-b button { flex: 1; padding: 13px; border-radius: 13px; font-size: 15px; font-weight: 700; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #eef2fa; cursor: pointer; }
+.cck-sheet-b .go { background: rgba(79,157,255,.22); border-color: rgba(79,157,255,.5); }
