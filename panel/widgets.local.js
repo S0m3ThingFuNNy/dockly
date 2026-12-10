@@ -340,6 +340,7 @@
   };
   const currentIdx = () => [...document.querySelectorAll('#pager .pg-dots span')].findIndex((d) => d.classList.contains('on'));
   const snap = () => {
+    try { window.dispatchEvent(new Event('dockly-layout')); } catch {}   // wake the screen out of the idle-dim clock
     const dot = dotFor(); if (!dot) return;
     const idx = S.claudeIdx != null ? S.claudeIdx : -2;
     if (currentIdx() === idx) return;              // already on the Claude page
