@@ -155,4 +155,138 @@
       if (r.ok) wrap.innerHTML = "";
     });
   }
+
+  /* ===================================================================================
+   * Phase 3 — Clawd: an ORIGINAL pixel-art pet (not Anthropic's mascot) that reacts to
+   * Claude Code hook events, with 5h / weekly usage bars on the same card.
+   *   file-delete request  -> ghost   (the PreToolUse/permission hook sees an rm/delete)
+   *   risky Bash request   -> "court" (a command is on trial, waiting for your verdict)
+   *   a session needs you  -> needs
+   *   a session is working -> working
+   *   a session just done  -> happy
+   *   nothing going on      -> sleep
+   * Drawn pixel-by-pixel on a 48x48 canvas, scaled up crisp. No external art.
+   * =================================================================================== */
+  const PAL = { body: "#b97af0", body2: "#9a5fd6", belly: "#efe3ff", eye: "#1b1030", white: "#ffffff",
+                blush: "#ff8db0", ghost: "#e3e9ff", ghost2: "#bcc8ef", wood: "#d7a86e", drop: "#5ec8ff", acc: "#ffcf3f", bad: "#ff5d5d" };
+  const MOOD_TXT = { sleep: "Zzz… napping", working: "On it…", needs: "Needs you!", happy: "All done ♥", court: "Uh-oh — on trial", ghost: "A file vanished…" };
+
+  function moodFrom(c) {
+    if (!c) return "sleep";
+    const pend = (c.pending || []).filter((p) => !p.decision);
+    const txt = (p) => ((p.summary || "") + " " + (p.tool || "")).toLowerCase();
+    if (pend.some((p) => /\brm\b|\brmdir\b|\bunlink\b|\bdel\b|\brd\b|remove-item|\bdelete\b/.test(txt(p)))) return "ghost";
+    if (pend.some((p) => (p.tool || "") === "Bash")) return "court";
+    const s = c.sessions || [];
+    if (pend.length || s.some((x) => x.state === "needs")) return "needs";
+    if (s.some((x) => x.state === "working")) return "working";
+    if (s.some((x) => x.state === "done")) return "happy";
+    return "sleep";
+  }
+
+  function drawClawd(ctx, mood, t) {
+    const P = PAL, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    ctx.clearRect(0, 0, 48, 48);
+    const ghost = mood === "ghost";
+    const body = ghost ? P.ghost : P.body, body2 = ghost ? P.ghost2 : P.body2, belly = ghost ? P.ghost : P.belly;
+    let bob = Math.round(Math.sin(t / 380) * 1.5);
+    if (mood === "needs") bob = -Math.round(Math.abs(Math.sin(t / 150)) * 3);
+    else if (mood === "ghost") bob = Math.round(Math.sin(t / 300) * 2) - 3;
+    else if (mood === "court") bob = Math.round(Math.sin(t / 60)) ; // nervous shiver
+    else if (mood === "working") bob = Math.round(Math.sin(t / 220) * 1);
+    const oy = bob;
+    // ears
+    R(14, 9 + oy, 5, 6, body2); R(29, 9 + oy, 5, 6, body2);
+    R(15, 8 + oy, 3, 3, body); R(30, 8 + oy, 3, 3, body);
+    // body blob (blocky-rounded)
+    R(14, 13 + oy, 20, 23, body);
+    R(12, 16 + oy, 24, 17, body);
+    R(13, 14 + oy, 22, 21, body);
+    // belly
+    R(19, 25 + oy, 10, 9, belly);
+    // feet or wavy tail
+    if (!ghost) { R(17, 35 + oy, 5, 3, body2); R(26, 35 + oy, 5, 3, body2); }
+    else for (let i = 0; i < 20; i += 4) R(14 + i, 35 + oy, 2, 3, P.ghost);
+
+    const blink = (t % 3800) < 130 && mood !== "sleep";
+    const ey = 22 + oy;
+    const eyes = (drawL, drawR) => { drawL(18); drawR(27); };
+    const dot = (x) => { R(x, ey, 3, 3, P.eye); R(x + 1, ey, 1, 1, P.white); };
+    const line = (x) => R(x - 1, ey + 2, 5, 1, P.eye);
+    const ring = (x) => { R(x, ey, 3, 3, P.eye); R(x + 1, ey + 1, 1, 1, ghost ? P.ghost : body); };
+    const caret = (x) => { R(x, ey + 2, 1, 1, P.eye); R(x + 1, ey + 1, 1, 1, P.eye); R(x + 2, ey + 1, 1, 1, P.eye); R(x + 3, ey + 2, 1, 1, P.eye); };
+
+    if (blink) eyes(line, line);
+    else if (mood === "sleep") eyes(line, line);
+    else if (mood === "happy") { eyes(caret, caret); R(16, ey + 4, 2, 2, P.blush); R(29, ey + 4, 2, 2, P.blush); }
+    else if (mood === "ghost") eyes(ring, ring);
+    else if (mood === "needs") { eyes(dot, dot); }
+    else if (mood === "working") { R(18, ey + 1, 3, 2, P.eye); R(27, ey + 1, 3, 2, P.eye); } // looking down, focused
+    else if (mood === "court") { eyes(dot, dot); R(32, ey + 3, 2, 2, P.drop); R(32, ey + 5, 1, 2, P.drop); } // sweat drop
+    else eyes(dot, dot);
+
+    // mouth
+    if (mood === "happy") R(22, ey + 6, 4, 1, P.eye);
+    else if (mood === "needs" || mood === "court") { R(22, ey + 6, 3, 2, P.eye); } // open "o"
+    else if (mood !== "sleep") R(23, ey + 6, 2, 1, P.eye);
+
+    // props / floating accents
+    if (mood === "sleep") { // z z z
+      R(34, 10 + oy, 4, 1, P.acc); R(34, 11 + oy, 4, 1, P.acc); R(33, 13 + oy, 3, 1, P.acc);
+    } else if (mood === "needs") { // "!" bubble
+      R(36, 9 + oy, 2, 5, P.acc); R(36, 15 + oy, 2, 2, P.acc);
+    } else if (mood === "working") { // "..." progress
+      const p = Math.floor(t / 300) % 4; for (let i = 0; i < p; i++) R(34 + i * 3, 30 + oy, 2, 2, P.acc);
+    } else if (mood === "court") { // little gavel up top
+      R(33, 8 + oy, 7, 3, P.wood); R(35, 11 + oy, 3, 4, P.wood); R(31, 14 + oy, 11, 2, P.wood);
+    } else if (mood === "happy") { // sparkle
+      R(35, 11 + oy, 1, 3, P.acc); R(34, 12 + oy, 3, 1, P.acc);
+    }
+  }
+
+  W.ccpet = {
+    title: "Clawd (pixel pet)", icon: "🐾", size: { w: 6, h: 6 },
+    defaults: { five_budget: 0, week_budget: 0 },
+    fields: [
+      { key: "five_budget", label: "5-hour budget, million tokens (0 = just show usage)", type: "number", min: 0, max: 1000 },
+      { key: "week_budget", label: "Weekly budget, million tokens (0 = just show usage)", type: "number", min: 0, max: 10000 },
+    ],
+    mount(el, o) {
+      el.classList.add("clawd"); el._o = o || {}; el._mood = "sleep";
+      el.innerHTML =
+        `<div class="clawd-stage"><canvas class="clawd-cv" width="48" height="48"></canvas></div>
+         <div class="clawd-mood">Zzz… napping</div>
+         <div class="clawd-use">
+           <div class="clawd-u" data-u="five"><div class="clawd-u-top"><span>Last 5 h</span><b>-</b></div><div class="clawd-bar"><i></i></div></div>
+           <div class="clawd-u" data-u="week"><div class="clawd-u-top"><span>Last 7 days</span><b>-</b></div><div class="clawd-bar"><i></i></div></div>
+         </div>`;
+      const cv = el.querySelector(".clawd-cv"), ctx = cv.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      let raf = 0, last = 0;
+      const loop = (ts) => {
+        raf = requestAnimationFrame(loop);
+        if (ts - last < 55) return;          // ~18 fps is plenty for pixel art
+        last = ts; drawClawd(ctx, el._mood, ts);
+      };
+      raf = requestAnimationFrame(loop);
+      if (window.DOCKLY_DEMO) W.ccpet.update({}, el);
+      return () => cancelAnimationFrame(raf);   // panel.js calls this on unmount
+    },
+    update(m, el) {
+      const c = data(m), o = el._o || {};
+      const mood = moodFrom(c);
+      if (mood !== el._mood) { el._mood = mood; el.querySelector(".clawd-mood").textContent = MOOD_TXT[mood] || mood; el.querySelector(".clawd-mood").dataset.m = mood; }
+      const u = (c && c.usage) || { five_hour: { tokens: 0 }, week: { tokens: 0 } };
+      const setBar = (sel, used, budgetM) => {
+        const row = el.querySelector(sel); if (!row) return;
+        const b = Number(budgetM) * 1e6, pct = b ? Math.min(100, Math.round((used / b) * 100)) : 0;
+        row.querySelector("b").textContent = fmt(used) + (b ? " / " + fmt(b) : "");
+        const bar = row.querySelector(".clawd-bar"); bar.style.display = b ? "" : "none";
+        row.querySelector(".clawd-bar i").style.width = pct + "%";
+        row.querySelector(".clawd-bar i").className = pct >= 85 ? "bad" : pct >= 60 ? "warn" : "ok";
+      };
+      setBar('[data-u="five"]', (u.five_hour || {}).tokens || 0, o.five_budget);
+      setBar('[data-u="week"]', (u.week || {}).tokens || 0, o.week_budget);
+    },
+  };
 })();
