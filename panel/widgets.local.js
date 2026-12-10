@@ -121,9 +121,9 @@
       if (o.showaction === false) { acts.innerHTML = ""; el._ah = ""; return; }
       const waiting = (c.pending || []).filter((p) => !p.decision).length;
       const ah =
-        `<button class="cck-act allow${waiting ? "" : " dim"}" data-do="allow">✓ Approve${waiting ? ` <span class="cck-badge">${waiting}</span>` : ""}</button>
-         <button class="cck-act deny${waiting ? "" : " dim"}" data-do="deny">✕ Reject</button>
-         <button class="cck-act new${c.launch ? "" : " dim"}" data-do="new">＋ New</button>`;
+        `<button class="cck-act allow${waiting ? "" : " cck-off"}" data-do="allow">✓ Approve${waiting ? ` <span class="cck-badge">${waiting}</span>` : ""}</button>
+         <button class="cck-act deny${waiting ? "" : " cck-off"}" data-do="deny">✕ Reject</button>
+         <button class="cck-act new${c.launch ? "" : " cck-off"}" data-do="new">＋ New</button>`;
       if (el._ah !== ah) { el._ah = ah; acts.innerHTML = ah; }
     },
   };

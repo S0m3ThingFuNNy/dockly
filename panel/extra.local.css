@@ -92,7 +92,7 @@
 .cck-act.allow { background: rgba(55,208,138,.18); border-color: rgba(55,208,138,.45); }
 .cck-act.deny  { background: rgba(255,93,93,.16); border-color: rgba(255,93,93,.4); }
 .cck-act.new   { background: rgba(79,157,255,.16); border-color: rgba(79,157,255,.42); }
-.cck-act.dim   { opacity: .4; }
+.cck-act.cck-off { opacity: .4; }   /* namespaced: a bare .dim is Dockly's full-screen overlay */
 .cck-badge { font-size: 12px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: rgba(0,0,0,.35); display: inline-flex; align-items: center; justify-content: center; }
 
 /* ---- toast ---- */
