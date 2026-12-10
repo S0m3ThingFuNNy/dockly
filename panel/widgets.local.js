@@ -195,6 +195,23 @@
     else if (mood === "court") bob = Math.round(Math.sin(t / 60)) ; // nervous shiver
     else if (mood === "working") bob = Math.round(Math.sin(t / 220) * 1);
     const oy = bob;
+
+    // ground shadow (shrinks as Clawd hops) so it sits in the card instead of floating stiff
+    const lift = Math.max(0, -bob);
+    ctx.fillStyle = ghost ? "rgba(0,0,0,.10)" : "rgba(0,0,0,.22)";
+    ctx.beginPath();
+    ctx.ellipse(24, 41.5, Math.max(4, 11 - lift * 0.9), Math.max(1.2, 2.4 - lift * 0.18), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // gentle sway: Clawd leans with a little life rather than standing straight up
+    let sway = Math.sin(t / 620) * 0.09;                       // ~5deg idle lean
+    if (mood === "needs") sway = Math.sin(t / 170) * 0.16;
+    else if (mood === "court") sway = Math.sin(t / 55) * 0.05; // quick nervous wobble
+    else if (mood === "happy") sway = Math.sin(t / 300) * 0.14;
+    else if (mood === "ghost") sway = Math.sin(t / 420) * 0.12;
+    else if (mood === "working") sway = Math.sin(t / 500) * 0.06;
+    ctx.save();
+    ctx.translate(24, 35); ctx.rotate(sway); ctx.translate(-24, -35);
     // ears
     R(14, 9 + oy, 5, 6, body2); R(29, 9 + oy, 5, 6, body2);
     R(15, 8 + oy, 3, 3, body); R(30, 8 + oy, 3, 3, body);
@@ -242,6 +259,7 @@
     } else if (mood === "happy") { // sparkle
       R(35, 11 + oy, 1, 3, P.acc); R(34, 12 + oy, 3, 1, P.acc);
     }
+    ctx.restore();
   }
 
   W.ccpet = {
