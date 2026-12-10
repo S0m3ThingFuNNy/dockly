@@ -56,13 +56,20 @@
 
   W.cckeys = {
     title: "Claude session keys", icon: "🎛️", size: { w: 12, h: 6 },
-    defaults: { showaction: true, snippets: true },
+    defaults: { showaction: true, snippets: true, autosnap: true },
     fields: [
       { key: "showaction", label: "Show Approve / Reject / New keys", type: "bool" },
       { key: "snippets", label: "Show what Claude last said on each key", type: "bool" },
+      { key: "autosnap", label: "Auto-switch to this page when Claude needs you", type: "bool" },
     ],
     mount(el, o) {
       el.classList.add("cck"); el._o = o || {};
+      // teach the snap watcher which pager dot is this (the Claude) page
+      setTimeout(() => { try {
+        const dots = [...document.querySelectorAll('#pager .pg-dots span')];
+        const i = dots.findIndex((d) => d.classList.contains('on'));
+        if (i >= 0 && window.__ccSnap) window.__ccSnap.claudeIdx = i;
+      } catch {} }, 60);
       el.innerHTML =
         `<div class="cck-head"><span class="cck-title">Claude Code</span><span class="cck-sum"></span></div>
          <div class="cck-keys"></div>
@@ -97,6 +104,7 @@
     },
     update(m, el) {
       const c = data(m), o = el._o || {}; el._cc = c || {};
+      if (window.__ccSnap) window.__ccSnap.on = (o.autosnap !== false);   // default on
       const keys = el.querySelector(".cck-keys"), acts = el.querySelector(".cck-acts"), sum = el.querySelector(".cck-sum");
       if (!c) { keys.innerHTML = `<div class="cck-empty">Waiting for your PC…</div>`; acts.innerHTML = ""; sum.textContent = ""; return; }
       if (!c.cli) { keys.innerHTML = `<div class="cck-empty">The <code>claude</code> command was not found on your PC.</div>`; acts.innerHTML = ""; return; }
@@ -307,4 +315,66 @@
       setBar('[data-u="week"]', (u.week || {}).tokens || 0, o.week_budget);
     },
   };
+})();
+
+/* ===================================================================================
+ * Auto-snap watcher — flip the phone to the Claude page the moment a session needs you.
+ *
+ * Runs once, globally (not tied to any page's widget), so it works even while you're
+ * looking at another page. It taps the panel's own websocket (this file loads before
+ * panel.js, so we wrap window.WebSocket) and keeps a shallow-merged copy of the stream
+ * to read cc even on delta frames. It snaps ONLY on a NEW "needs you" (a session entering
+ * the needs state or a brand-new pending permission request) — never on every frame, and
+ * never on the first payload after load — so it won't fight your own swiping. Turn it off
+ * per-device by unticking "Auto-switch…" on the Claude session-keys card.
+ * =================================================================================== */
+(function installCcSnap() {
+  if (window.__ccSnapInstalled) return;
+  if (window.parent !== window) return;            // never in the Settings live-preview
+  window.__ccSnapInstalled = true;
+  const S = window.__ccSnap = { on: true, claudeIdx: null, state: null, needs: new Set(), pend: new Set(), primed: false };
+
+  const dotFor = () => {
+    const idx = (S.claudeIdx != null) ? S.claudeIdx : ((document.querySelectorAll('#pager .pg-dots span').length || 1) - 1);
+    return document.querySelector(`#pager .pg-dots span[data-i="${idx}"]`);
+  };
+  const currentIdx = () => [...document.querySelectorAll('#pager .pg-dots span')].findIndex((d) => d.classList.contains('on'));
+  const snap = () => {
+    const dot = dotFor(); if (!dot) return;
+    const idx = S.claudeIdx != null ? S.claudeIdx : -2;
+    if (currentIdx() === idx) return;              // already on the Claude page
+    dot.click();                                   // panel.js's pager handler runs goPage()
+  };
+  const handle = (cc) => {
+    if (!cc || !S.on) return;
+    const needs = new Set((cc.sessions || []).filter((s) => s.state === 'needs').map((s) => s.id));
+    const pend = new Set((cc.pending || []).filter((p) => !p.decision).map((p) => p.id));
+    let fresh = false;
+    needs.forEach((id) => { if (!S.needs.has(id)) fresh = true; });
+    pend.forEach((id) => { if (!S.pend.has(id)) fresh = true; });
+    S.needs = needs; S.pend = pend;
+    if (fresh && S.primed) snap();                 // skip the first payload (page just loaded)
+    S.primed = true;
+  };
+
+  const _WS = window.WebSocket;
+  function Patched(...a) {
+    const ws = new _WS(...a);
+    try {
+      if (String(a[0]).indexOf('/ws') >= 0) {
+        ws.addEventListener('message', (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type !== 'metrics') return;
+            S.state = (msg.delta && S.state) ? { ...S.state, ...msg.data } : msg.data;   // same shallow merge panel.js uses
+            handle(S.state && S.state.cc);
+          } catch {}
+        });
+      }
+    } catch {}
+    return ws;
+  }
+  Patched.prototype = _WS.prototype;
+  try { Object.getOwnPropertyNames(_WS).forEach((k) => { try { Patched[k] = _WS[k]; } catch {} }); } catch {}
+  window.WebSocket = Patched;
 })();
