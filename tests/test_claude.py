@@ -214,6 +214,14 @@ def test_answering_needs_a_paired_phone_and_the_setting(phone, paired):
     assert TestClient(main.phone, base_url=PHONE_HOST).post("/api/claude/permission/p1/allow").status_code == 401
 
 
+def test_the_tests_never_write_to_your_real_data_folder():
+    from dockly import config, paths
+    real = (paths.REPO / "agent").resolve()
+    for p in (main.LOG_PATH, main.USER_TEMPLATES, config.CONFIG_PATH):
+        assert p.resolve().parent != real, p                         # not agent/action-log.jsonl, agent/config.json...
+        assert p.resolve().parent == paths.DATA.resolve(), p        # but the throw-away folder conftest.py made
+
+
 def _set_role(admin, role):
     dev = main.cfg.data["devices"][-1]
     assert admin.put(f"/api/devices/{dev['id']}", json={"role": role, "expire_days": 0}).status_code == 200
