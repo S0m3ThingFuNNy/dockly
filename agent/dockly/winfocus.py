@@ -167,18 +167,60 @@ if not WINDOWS:
             res.append((wid, title, names[pid]))
         return res
 
+    # macOS: System Events lists every window of every app in the Dock (window titles need the one-time Accessibility
+    # permission for Terminal / Python: System Settings -> Privacy & Security -> Accessibility). A window id is "pid:n",
+    # the n-th window of that process, which is what raise_window() needs to bring it forward.
+    _MAC_LIST = """set out to {}
+tell application "System Events"
+  repeat with p in (every process whose background only is false)
+    try
+      set pid to unix id of p
+      set pn to name of p
+      set i to 0
+      repeat with w in (windows of p)
+        set i to i + 1
+        set t to ""
+        try
+          set t to name of w
+          if t is missing value then set t to ""
+        end try
+        set end of out to (pid as text) & tab & pn & tab & (i as text) & tab & t
+      end repeat
+    end try
+  end repeat
+end tell
+set AppleScript's text item delimiters to linefeed
+return out as text"""
+
+    def _mac_windows() -> list[tuple[str, str, str, int]]:
+        """[(window id "pid:n", title, process name lower-case, pid)] of titled windows; [] without the permission."""
+        res = []
+        for line in (_sh(["osascript", "-e", _MAC_LIST], timeout=4.0) or "").splitlines():
+            parts = line.split("\t", 3)
+            if len(parts) < 4 or not parts[0].isdigit() or not parts[3].strip():
+                continue
+            res.append((f"{parts[0]}:{parts[2]}", parts[3].strip(), parts[1].strip().lower(), int(parts[0])))
+        return res
+
+    def _match(kind: str, needle: str, title: str, proc: str) -> bool:
+        return (kind == "proc" and proc == needle) or (kind == "title" and needle in title.lower())
+
     def find_windows(target: str) -> list[tuple[str, str, str]]:
-        if not AVAILABLE or not target or _MAC:
+        if not AVAILABLE or not target:
             return []
         kind, _, needle = target.partition(":")
         if not needle:
             kind, needle = "title", target
         needle = needle.strip().lower()
-        return [w for w in _linux_windows() if (kind == "proc" and w[2] == needle) or (kind == "title" and needle in w[1].lower())]
+        if _MAC:
+            return [(w, t, p) for w, t, p, _pid in _mac_windows() if _match(kind, needle, t, p)]
+        return [w for w in _linux_windows() if _match(kind, needle, w[1], w[2])]
 
     def find_windows_by_pid(pids) -> list[tuple[str, str, str]]:
-        if not AVAILABLE or _MAC or not pids:
+        if not AVAILABLE or not pids:
             return []
+        if _MAC:
+            return [(w, t, p) for w, t, p, pid in _mac_windows() if pid in pids]
         out, res = _sh(["wmctrl", "-lp"]) or "", []
         for line in out.splitlines():
             parts = line.split(None, 4)
@@ -186,19 +228,36 @@ if not WINDOWS:
                 res.append((parts[0], parts[4], ""))
         return res
 
+    def _mac_raise(wid: str) -> bool:
+        pid, _, n = str(wid).partition(":")
+        if not pid.isdigit() or not n.isdigit():
+            return False
+        return _sh(["osascript", "-e", f"""tell application "System Events"
+  set p to first process whose unix id is {int(pid)}
+  set frontmost of p to true
+  try
+    perform action "AXRaise" of window {int(n)} of p
+  end try
+end tell"""]) is not None
+
     def raise_window(hwnd) -> None:
-        if shutil.which("wmctrl"):
+        if _MAC:
+            _mac_raise(hwnd)
+        elif shutil.which("wmctrl"):
             _sh(["wmctrl", "-ia", str(hwnd)])
         elif shutil.which("xdotool"):
             _sh(["xdotool", "windowactivate", str(hwnd)])
 
     def focus(target: str) -> bool:
-        """Raise the first matching window. macOS: `proc:Name` activates that app (System Events asks permission once)."""
+        """Raise the first matching window. macOS: `proc:Name` activates that app (it need not have a window open);
+        `title:...` raises the window with that title (System Events asks for the Accessibility permission once)."""
         if _MAC:
             kind, _, name = target.partition(":")
-            if kind != "proc" or not name:
-                return False
-            return _sh(["osascript", "-e", f'tell application "{name.strip()}" to activate']) is not None and _sh(["pgrep", "-ix", name.strip()]) is not None
+            if kind == "proc" and name.strip():
+                name = name.strip().replace('"', "")
+                return _sh(["pgrep", "-ix", name]) is not None and _sh(["osascript", "-e", f'tell application "{name}" to activate']) is not None
+            wins = find_windows(target)
+            return bool(wins) and _mac_raise(wins[0][0])
         wins = find_windows(target)
         if not wins:
             return False

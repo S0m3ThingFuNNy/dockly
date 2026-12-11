@@ -147,7 +147,8 @@
     const q = new URLSearchParams(); if (level != null) q.set("level", level); if (mute != null) q.set("mute", mute);
     try { return (await fetch(`/api/volume?${q}`, { method: "POST", headers: authHeaders() })).ok; } catch { return false; }
   }
-  const artUrl = (id, sid) => `/api/nowplaying/art?id=${encodeURIComponent(id)}${sid ? "&sid=" + encodeURIComponent(sid) : ""}${token ? "&token=" + encodeURIComponent(token) : ""}`;
+  // The phone's cover art loads with its device cookie; only the editor's preview (this PC, localhost) puts the token in the URL.
+  const artUrl = (id, sid) => `/api/nowplaying/art?id=${encodeURIComponent(id)}${sid ? "&sid=" + encodeURIComponent(sid) : ""}${PREVIEW && token ? "&token=" + encodeURIComponent(token) : ""}`;
   window.DOCKLY_API = { media: mediaCmd, volume: volumeCmd, artUrl };
 
   // ---------- render ----------
@@ -304,7 +305,8 @@
 
   function connectWs() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    ws = new WebSocket(`${proto}://${location.host}/ws${token ? "?token=" + encodeURIComponent(token) : ""}`);
+    // The token rides in the subprotocol list, not the URL (URLs end up in logs); without one the device cookie is used.
+    ws = token ? new WebSocket(`${proto}://${location.host}/ws`, ["dockly", "dockly-token." + token]) : new WebSocket(`${proto}://${location.host}/ws`);
     ws.onopen = () => { setStatus("live", "ok"); window.dispatchEvent(new CustomEvent("dockly-ws", { detail: true })); refreshLayout(); }; // catch edits made while we were disconnected
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);

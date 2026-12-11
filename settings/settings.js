@@ -586,7 +586,7 @@
   }
 
   // ---------- connect tab: one-time pairing code + paired devices ----------
-  let codeTimer = null, codeExpires = 0, lastDeviceCount = -1, qrVia = "wifi", lastCode = "", tsInfo = null;
+  let codeTimer = null, codeExpires = 0, lastDeviceCount = -1, qrVia = "wifi", qrViaChosen = false, lastCode = "", tsInfo = null;
   function showQr() { if (lastCode) $("#qr").src = "/api/pair/qr.svg?code=" + encodeURIComponent(lastCode) + "&via=" + qrVia + "&t=" + Date.now(); }
   function showTailscale(c) {
     const t = tsInfo || {}, ok = t.connected && cfg.lan_enabled && c && c.tailscale_url;
@@ -594,7 +594,12 @@
     $("#tsHelp").style.display = ok ? "none" : "";
     $("#tsState").textContent = !t.installed ? "· not found on this PC" : !t.connected ? "· installed, but not connected: open Tailscale and sign in" : !cfg.lan_enabled ? "· connected, but Wi-Fi access is off (switch it on above)" : `· connected · ${t.ip}${t.name ? " · " + t.name : ""}`;
     $("#tsState").style.color = ok ? "#3ddc97" : "";
-    if (ok) $("#tsUrl").value = c.tailscale_url;
+    $("#tsBadge").hidden = !ok;
+    if (ok) {
+      $("#tsUrl").value = c.tailscale_url;
+      // Tailscale traffic is encrypted end to end, plain Wi-Fi is not: make it the QR's default unless you picked one
+      if (!qrViaChosen && qrVia !== "tailscale") { qrVia = "tailscale"; $$("#qrVia button").forEach((b) => b.classList.toggle("on", b.dataset.via === "tailscale")); }
+    }
     else if (qrVia === "tailscale") { qrVia = "wifi"; $$("#qrVia button").forEach((b) => b.classList.toggle("on", b.dataset.via === "wifi")); }
   }
   async function newCode() {
@@ -607,6 +612,7 @@
       $("#wifiUrl").value = c.wifi_url || "Switch on Allow phone over Wi-Fi above, then restart Dockly";
       $("#nameUrl").value = c.name_url || "";
       $("#nameRow").style.display = c.name_url ? "" : "none";
+      $("#lanWarn").hidden = !c.wifi_url;
       codeExpires = Date.now() + c.expires_in * 1000;
       const tick = () => {
         const left = Math.max(0, Math.round((codeExpires - Date.now()) / 1000));
@@ -621,6 +627,10 @@
     try {
       const s = await (await fetch("/api/status")).json(), up = Math.max(0, Date.now() / 1000 - s.started);
       const t = up >= 86400 ? Math.floor(up / 86400) + " d " + Math.floor((up % 86400) / 3600) + " h" : up >= 3600 ? Math.floor(up / 3600) + " h " + Math.round((up % 3600) / 60) + " min" : Math.max(1, Math.round(up / 60)) + " min";
+      const hints = (s.media_support && s.media_support.hints) || [], note = $("#setupNote");
+      note.hidden = !hints.length;
+      note.replaceChildren(...(hints.length ? [Object.assign(document.createElement("b"), { textContent: "To get every feature on this PC:" })] : []),
+        ...hints.map((h) => Object.assign(document.createElement("div"), { textContent: "• " + h })));
       $("#agentInfo").textContent = `Dockly agent running for ${t}` + (s.supervised ? ` · kept alive automatically${s.restarts ? ` · restarted ${s.restarts}x (last: ${s.last_exit || "?"})` : ""}` : " · started without the watchdog (use dockly start to keep it alive)");
     } catch {}
   }
@@ -666,7 +676,7 @@
   }
   setInterval(() => { if ($("#tab-connect").classList.contains("on")) loadDevices(); }, 4000);
   $("#newCode").onclick = newCode;
-  $$("#qrVia button").forEach((b) => b.onclick = () => { qrVia = b.dataset.via; $$("#qrVia button").forEach((x) => x.classList.toggle("on", x === b)); showQr(); });
+  $$("#qrVia button").forEach((b) => b.onclick = () => { qrVia = b.dataset.via; qrViaChosen = true; $$("#qrVia button").forEach((x) => x.classList.toggle("on", x === b)); showQr(); });
   // What this running agent actually listens on (a Wi-Fi switch only takes effect after a restart).
   let running = { lan: false, port: 0 };
   async function updateLanNote() {

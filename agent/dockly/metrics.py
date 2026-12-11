@@ -2,6 +2,7 @@
 import platform
 import shutil
 import subprocess
+import sys
 import time
 
 import psutil
@@ -9,6 +10,9 @@ import psutil
 from . import procs_fast
 
 SKIP_FS = {"squashfs", "tmpfs", "devtmpfs", "overlay", "iso9660"}
+NOWIN = 0x08000000 if sys.platform == "win32" else 0   # CREATE_NO_WINDOW: the agent runs without a console (#53)
+GPU_POLL_S = 3       # how often nvidia-smi is asked while it works
+GPU_RETRY_S = 60     # after it fails (driver installed but no usable GPU), wait this long before trying again
 
 
 def _os_name() -> str:
@@ -36,18 +40,19 @@ class Metrics:
         self._proc_mem = []
         self._disk_cache, self._disk_t = [], 0.0
         self._ncpu = psutil.cpu_count() or 1
-        self._has_nvidia =shutil.which("nvidia-smi") is not None
+        self._has_nvidia = shutil.which("nvidia-smi") is not None
 
     def _gpu(self):
         if not self._has_nvidia:
             return None
-        if time.time() - self._gpu_t < 3:
+        wait = GPU_POLL_S if self._gpu_cache is not None or not self._gpu_t else GPU_RETRY_S
+        if time.time() - self._gpu_t < wait:
             return self._gpu_cache
         try:
             out = subprocess.run(
                 ["nvidia-smi", "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total",
                  "--format=csv,noheader,nounits"],
-                capture_output=True, text=True, timeout=3,
+                capture_output=True, text=True, timeout=3, creationflags=NOWIN,
             ).stdout.strip().splitlines()[0]
             name, util, temp, used, total = [s.strip() for s in out.split(",")]
             self._gpu_cache = {"name": name, "percent": float(util), "temp": float(temp),

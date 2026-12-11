@@ -67,8 +67,8 @@ Click **Code -> Download ZIP** and unzip it (or `git clone https://github.com/Dh
 | PC | Dashboard, Settings, layouts, buttons (apps, links, hotkeys, lock, sleep), Claude Code cards | Volume | What's Playing + controls | Jump to an open window |
 |---|---|---|---|---|
 | **Windows 10 / 11** | yes | yes | Spotify, YouTube in a browser, VLC... (all players, stacked) | yes (any app or browser tab) |
-| **macOS 12+** | yes | yes | Spotify and Apple Music (allow the one-time Automation prompt) | app activate (`proc:Name`) |
-| **Linux** (X11 / Wayland) | yes | PipeWire, PulseAudio or ALSA | any MPRIS player through `playerctl` (`sudo apt install playerctl`) | X11 with `wmctrl` or `xdotool` |
+| **macOS 12+** | yes | yes | Spotify and Apple Music, with Apple Music's cover art (allow the one-time Automation prompt) | apps (`proc:Name`) and window titles (`title:...`, needs Accessibility) |
+| **Linux** (X11 / Wayland) | yes | PipeWire, PulseAudio or ALSA | any MPRIS player through `playerctl` (`sudo apt install playerctl`) | X11 with `wmctrl` or `xdotool`; on Wayland only XWayland apps (see [Linux setup](#linux-setup)) |
 
 | Phone / tablet | Works with |
 |---|---|
@@ -76,7 +76,22 @@ Click **Code -> Download ZIP** and unzip it (or `git clone https://github.com/Dh
 | **Android** | Android 7+ with a current Chrome (version 88+), as a web app, or the Dockly Android app (WebView, scans the QR code) |
 | **Anything else** | any recent browser: a Fire tablet, a laptop, an old netbook |
 
+**macOS permissions (one time).** The first time Dockly reads Spotify or Apple Music, macOS asks whether Terminal (or Python) may control it: click **OK** (System Settings -> Privacy & Security -> **Automation**). Jumping to a window by its title, and jumping to the terminal of a Claude Code session, needs **Accessibility**: add Terminal (or the app you start Dockly from) in System Settings -> Privacy & Security -> **Accessibility**. Without it, `proc:Name` buttons still bring the app forward.
+
 An older browser shows a short "too old" note instead of a black page. Windows is the most complete platform; the macOS and Linux parts are covered by automated tests on macOS and Ubuntu, and real-world reports are welcome (open an issue).
+
+### Linux setup
+
+The dashboard, Settings, buttons and Claude Code cards need nothing extra. For media, volume and window jumping, install the tools for your desktop (Settings -> Connect phone lists whatever is still missing):
+
+| Feature | Debian / Ubuntu | Fedora | Arch |
+|---|---|---|---|
+| What's Playing + controls (any MPRIS player: Spotify, VLC, browsers, mpv...) | `sudo apt install playerctl` | `sudo dnf install playerctl` | `sudo pacman -S playerctl` |
+| Volume + mute | PipeWire: `wireplumber` (usually there already) · PulseAudio: `pulseaudio-utils` · ALSA: `alsa-utils` | `wireplumber` / `pulseaudio-utils` / `alsa-utils` | `wireplumber` / `libpulse` / `alsa-utils` |
+| Jump to an open window | `sudo apt install wmctrl` (or `xdotool`) | `sudo dnf install wmctrl` | `sudo pacman -S wmctrl` |
+| Lock / sleep | `loginctl lock-session` and `systemctl suspend` (part of systemd) | same | same |
+
+**Wayland** (the default on recent GNOME and KDE): Wayland does not let one app list or raise another app's windows, so jumping to a window only works for apps running through XWayland (many Electron apps, games, older toolkits). A button for any other app opens the app again instead. What's Playing, volume and everything else work the same on X11 and Wayland. Tested with the mocked tools in CI on Ubuntu; reports from real X11 and Wayland desktops are welcome.
 
 ## Everyday use
 

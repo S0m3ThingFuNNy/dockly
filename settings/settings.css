@@ -348,6 +348,8 @@ button, select, input, textarea { border-radius: 10px; }
 .tpl-btn { border-color: rgba(79, 157, 255, .45); background: linear-gradient(135deg, rgba(79, 157, 255, .18), rgba(155, 107, 255, .12)); }
 .step-n { background: var(--grad); }
 .pill { background: rgba(79, 157, 255, .18); color: var(--accent); }
+.pill.warn { background: rgba(255, 176, 64, .18); color: #ffb040; } .pill.safe { background: rgba(61, 220, 151, .18); color: #3ddc97; }
+.lan-warn { margin: 10px 0 6px; } .lan-warn[hidden] { display: none; }
 .onboard { background: linear-gradient(135deg, rgba(79, 157, 255, .14), rgba(155, 107, 255, .1)); border-color: rgba(79, 157, 255, .35); }
 
 /* page headings (Control Deck, Look, Connect) */

@@ -183,13 +183,14 @@
         <details class="more" open>
           <summary>Other ways to connect (links, Tailscale, USB)</summary>
           <div class="ts-box" id="tsBox">
-            <div class="ts-head"><b>Tailscale</b> <span id="tsState" class="muted small"></span></div>
+            <div class="ts-head"><b>Tailscale</b> <span id="tsBadge" class="pill safe" hidden>Recommended · encrypted</span> <span id="tsState" class="muted small"></span></div>
             <p class="muted small" id="tsHelp">Use the phone from <b>any network</b> (public Wi-Fi, mobile data) with a link that never changes. Free: install Tailscale on this PC and on the phone, sign in to the same account, turn on Wi-Fi above, then pair with the Tailscale link.</p>
             <div id="tsRows" style="display:none">
               <div class="seg" id="qrVia"><button data-via="wifi" class="on">QR: local network</button><button data-via="tailscale">QR: Tailscale</button></div>
               <div class="copy-row"><input id="tsUrl" readonly /><button data-copy="tsUrl">Copy Tailscale link</button></div>
             </div>
           </div>
+          <p class="muted small lan-warn" id="lanWarn"><span class="pill warn">Unencrypted</span> The Wi-Fi and name links use plain HTTP: anyone on the same network who can watch traffic could copy this phone's sign-in. Use them on networks you trust, or use the Tailscale link.</p>
           <div class="copy-row"><input id="wifiUrl" readonly /><button data-copy="wifiUrl">Copy Wi-Fi link</button></div>
           <div class="copy-row" id="nameRow"><input id="nameUrl" readonly /><button data-copy="nameUrl">Copy name link</button></div>
           <div class="copy-row"><input id="usbUrl" readonly /><button data-copy="usbUrl">Copy USB link</button></div>
@@ -201,6 +202,7 @@
         <div class="box-title"><span class="step-n">3</span><h3>Your phones</h3></div>
         <div id="deviceList" class="device-list"><p class="muted">Loading…</p></div>
         <button id="rotate" class="danger">Sign out ALL phones</button>
+        <div id="setupNote" class="note" hidden></div>
         <p class="muted small" id="agentInfo" style="margin-top:10px"></p>
       </div>
       <div class="box">

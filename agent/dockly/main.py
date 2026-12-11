@@ -17,6 +17,7 @@ import re
 import io
 import json
 import os
+import platform
 import secrets
 import socket
 import subprocess
@@ -34,7 +35,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from . import browsers, claude_control, claude_sessions, github, nowplaying, tailscale, volume, weather, webmedia
+from . import browsers, claude_control, claude_sessions, github, nowplaying, tailscale, volume, weather, webmedia, winfocus
 from .actions import open_playlist, press_media_key, run_action
 from .config import Config, is_repeatable, validate_user_templates
 from .paths import ASSETS as ROOT, DATA, launch_argv
@@ -140,6 +141,10 @@ def require_token(request: Request):
         dev = authenticate(token, request.scope.get("app"))
     if not dev:
         raise HTTPException(401, "bad or missing token")
+    if source == "token" and request.cookies.get(COOKIE) != token:
+        # A phone that signed in with a header (an old "?token=" link, an iPhone Home Screen app) gets the HttpOnly cookie
+        # too, so the panel never has to put the token in a URL again (WebSocket, <img>). Set by the phone app's middleware.
+        request.state.dockly_cookie = token
     # Browsers attach cookies by themselves, so a hostile page could try to ride on one: writes must be same-origin.
     if source == "cookie" and request.method not in ("GET", "HEAD", "OPTIONS") and not _same_origin(request.headers):
         raise HTTPException(403, "cross-origin request blocked")
@@ -181,9 +186,10 @@ def claim_code(code: str, ua: str) -> str | None:
     return token
 
 
-def set_device_cookie(response, token: str):
+def set_device_cookie(response, token: str, secure: bool = False):
     # Server-set, HttpOnly, one year+: survives closing the app/browser and Safari's 7-day cap on script storage.
-    response.set_cookie(COOKIE, token, max_age=COOKIE_MAX_AGE, httponly=True, samesite="lax", path="/")
+    # Secure whenever the request came over HTTPS (e.g. through a TLS proxy), so the browser never sends it back over plain HTTP.
+    response.set_cookie(COOKIE, token, max_age=COOKIE_MAX_AGE, httponly=True, samesite="lax", path="/", secure=secure)
 
 
 def lan_ip() -> str:
@@ -665,7 +671,7 @@ async def post_volume(request: Request, level: float | None = None, mute: str | 
 
 @router.get("/api/nowplaying/art")
 def now_playing_art(request: Request, id: int = 0, sid: str = ""):
-    require_token(request)  # token via ?token= so an <img> tag can load it
+    require_token(request)  # an <img> tag sends the device cookie (the editor's own preview passes ?token=)
     data, mime = nowplaying.art(sid[:120] or None)
     if not data:
         raise HTTPException(404, "no cover")
@@ -703,6 +709,7 @@ phones: list[dict] = []                      # phones currently connected over W
 presence = {"ever": False, "last": None}     # has any phone connected since the agent started / when did one last leave
 
 _build = {"t": 0.0, "id": ""}
+WS_PROTOCOL, WS_TOKEN_PREFIX = "dockly", "dockly-token."
 
 
 def build_id() -> str:
@@ -719,7 +726,11 @@ def build_id() -> str:
 
 @router.websocket("/ws")
 async def ws_metrics(ws: WebSocket):
-    token, source = ws.query_params.get("token"), "token"
+    # The panel sends its token as a WebSocket subprotocol ("dockly-token.<token>"), never in the URL, where it would end up
+    # in logs and history. "?token=" still works for a panel that has not reloaded yet; the device cookie is the usual path.
+    offered = ws.scope.get("subprotocols") or []
+    token = next((p[len(WS_TOKEN_PREFIX):] for p in offered if p.startswith(WS_TOKEN_PREFIX)), None) or ws.query_params.get("token")
+    source = "token"
     if not token:
         token, source = ws.cookies.get(COOKIE), "cookie"
     dev = authenticate(token, ws.scope.get("app"))
@@ -732,7 +743,7 @@ async def ws_metrics(ws: WebSocket):
     if source == "cookie" and not _same_origin(ws.headers):   # cross-site WebSocket hijacking
         await ws.close(code=4403)
         return
-    await ws.accept()
+    await ws.accept(subprotocol=WS_PROTOCOL if WS_PROTOCOL in offered else None)
     # Track real phones (connected to the phone app, not the editor's preview iframe) for the Settings status chip
     me = None
     if ws.scope.get("app") is phone:
@@ -837,7 +848,11 @@ def _panel_index():
 
 @phone.middleware("http")
 async def phone_cache(request: Request, call_next):
-    return _harden(_revalidate(await call_next(request), request.url.path, "v" in request.query_params), "DENY")
+    response = await call_next(request)
+    token = getattr(request.state, "dockly_cookie", None)
+    if token and response.status_code < 400:
+        set_device_cookie(response, token, secure=request.url.scheme == "https")
+    return _harden(_revalidate(response, request.url.path, "v" in request.query_params), "DENY")
 
 
 @phone.get("/panel/")
@@ -888,7 +903,7 @@ async def pair_claim(request: Request):
         claim_limiter.hit(ip)
         raise HTTPException(410, "That code was already used or has expired. Show a new one on the PC.")
     resp = JSONResponse({"ok": True, "token": token}, headers={"Cache-Control": "no-store"})
-    set_device_cookie(resp, token)
+    set_device_cookie(resp, token, secure=request.url.scheme == "https")
     return resp
 
 
@@ -1100,13 +1115,33 @@ def restart():
     return {"ok": True}
 
 
+def setup_hints() -> list[str]:
+    """What is missing on this PC for the media, volume and window features, said as what to install (Linux and macOS).
+    Settings -> Connect phone shows these, so a missing tool is never a silent "not available"."""
+    system, hints = platform.system(), []
+    if system == "Linux":
+        if not nowplaying.AVAILABLE:
+            hints.append("What's Playing needs playerctl: sudo apt install playerctl (dnf / pacman: playerctl).")
+        if not volume.AVAILABLE:
+            hints.append("Volume needs wpctl (PipeWire), pactl (PulseAudio) or amixer (ALSA): sudo apt install wireplumber, pulseaudio-utils or alsa-utils.")
+        if not winfocus.AVAILABLE:
+            hints.append("Jumping to an open window needs wmctrl or xdotool: sudo apt install wmctrl.")
+        if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or os.environ.get("WAYLAND_DISPLAY"):
+            hints.append("This is a Wayland session: jumping to an open window only reaches apps that run through XWayland; "
+                         "other buttons open the app again instead.")
+    elif system == "Darwin" and not nowplaying.AVAILABLE:
+        hints.append("What's Playing needs osascript, which is part of macOS: check that /usr/bin/osascript is there.")
+    return hints
+
+
 @admin.get("/api/status")
 def status():
     return {"started": STARTED["at"], "running_lan": STARTED["lan"], "running_port": STARTED["port"], "phones": [{"ip": p["ip"], "since": p["since"], "name": p.get("name", "")} for p in phones], "ever_connected": presence["ever"],
             "last_seen": presence["last"], "version": __version__,
             "supervised": bool(os.environ.get("DOCKLY_SUPERVISED")), "restarts": int(os.environ.get("DOCKLY_RESTARTS", "0") or 0),
             "last_exit": os.environ.get("DOCKLY_LAST_EXIT", ""),
-            "media_support": {"now_playing": nowplaying.AVAILABLE, "volume": volume.AVAILABLE, "volume_error": volume.last_error}}
+            "media_support": {"now_playing": nowplaying.AVAILABLE, "volume": volume.AVAILABLE, "volume_error": volume.last_error,
+                              "window_focus": winfocus.AVAILABLE, "hints": setup_hints()}}
 
 
 @admin.get("/api/pair")

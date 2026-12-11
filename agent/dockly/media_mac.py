@@ -8,9 +8,12 @@ import asyncio
 import os
 import shutil
 import subprocess
+import tempfile
 
 APPS = ("Spotify", "Music")
 SEP = "||"
+_arts: dict = {}                 # sid -> {"key", "id", "bytes", "type"}
+_seq = {"id": 0, "cur": ""}
 
 
 def available() -> bool:
@@ -39,6 +42,44 @@ def _info_script(app: str) -> str:
             f'(album of current track) & "{SEP}" & (player state as string) & "{SEP}" & (player position as string) & "{SEP}" & ({dur} as string)')
 
 
+# Apple Music hands over the cover itself; it is written to a temporary file because osascript can only print text.
+# Spotify only gives a web address for its covers, and Dockly fetches nothing from the internet, so Spotify shows none.
+_ART_SCRIPT = """tell application "Music"
+  set d to raw data of artwork 1 of current track
+end tell
+set f to open for access (POSIX file "{path}") with write permission
+set eof f to 0
+write d to f
+close access f"""
+
+
+def _load_art(app: str, key: str) -> None:
+    entry = _arts.setdefault(app, {"key": None, "id": 0, "bytes": None, "type": "image/jpeg"})
+    if entry["key"] == key:
+        return
+    entry["key"], entry["bytes"] = key, None
+    if app != "Music":
+        return
+    fd, path = tempfile.mkstemp(prefix="dockly-art-")
+    os.close(fd)
+    try:
+        if _script(_ART_SCRIPT.replace("{path}", path.replace('"', ""))) is not None:
+            with open(path, "rb") as fh:
+                data = fh.read(4_000_001)
+            if 0 < len(data) <= 4_000_000:
+                entry["bytes"] = data
+                entry["type"] = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
+                _seq["id"] += 1
+                entry["id"] = _seq["id"]
+    except OSError:
+        entry["bytes"] = None
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def _players_sync() -> list[dict]:
     out = []
     for app in APPS:
@@ -55,15 +96,18 @@ def _players_sync() -> list[dict]:
             position, duration = float(pos.replace(",", ".") or 0), float(dur.replace(",", ".") or 0)
         except ValueError:
             position, duration = 0.0, 0.0
+        _load_art(app, f"{title}|{artist}|{album}")
+        entry = _arts.get(app) or {}
         out.append({
             "sid": app, "current": False, "shuffle": None, "repeat": None,
             "title": title, "artist": artist, "album": album, "app": app, "label": "Apple Music" if app == "Music" else app,
             "playing": state.lower().startswith("play"), "position": round(position, 1), "duration": round(duration, 1),
-            "art": 0, "can_next": True, "can_prev": True, "can_seek": duration > 0,
+            "art": entry.get("id", 0) if entry.get("bytes") else 0, "can_next": True, "can_prev": True, "can_seek": duration > 0,
         })
     out.sort(key=lambda d: not d["playing"])
     if out:
         out[0]["current"] = True
+        _seq["cur"] = out[0]["sid"]
     return out
 
 
@@ -82,7 +126,8 @@ async def current():
 
 
 def art(sid: str | None = None):
-    return None, "image/jpeg"
+    e = _arts.get(sid or _seq["cur"]) or {}
+    return e.get("bytes"), e.get("type", "image/jpeg")
 
 
 async def pause(sid: str) -> bool:
