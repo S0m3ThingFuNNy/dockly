@@ -214,6 +214,57 @@ def test_answering_needs_a_paired_phone_and_the_setting(phone, paired):
     assert TestClient(main.phone, base_url=PHONE_HOST).post("/api/claude/permission/p1/allow").status_code == 401
 
 
+def _set_role(admin, role):
+    dev = main.cfg.data["devices"][-1]
+    assert admin.put(f"/api/devices/{dev['id']}", json={"role": role, "expire_days": 0}).status_code == 200
+
+
+def test_a_buttons_phone_may_answer_and_type_but_not_start_or_stop(home, paired, admin):
+    set_claude(approve=True, launch=True)
+    _set_role(admin, "buttons")
+    assert paired.post("/api/claude/permission/p1/allow").status_code == 404          # past the role check: just nothing waiting
+    assert paired.post("/api/claude/type/" + SID, json={"text": ""}).status_code == 400   # past the role check: empty text
+    assert paired.post("/api/claude/new", json={"cwd": "/x"}).status_code == 403
+    assert paired.post("/api/claude/stop/" + SID).status_code == 403
+    _set_role(admin, "view")
+    assert paired.post("/api/claude/permission/p1/allow").status_code == 403
+    assert paired.post("/api/claude/type/" + SID, json={"text": "hi"}).status_code == 403
+    _set_role(admin, "full")
+
+
+def test_typed_text_is_one_clean_line():
+    assert claude_control.clean_typed("fix it\r\nthen\ttest\x1b[A now\x03 ") == "fix it thentest[A now"
+    assert claude_control.clean_typed("héllo ✓") == "héllo ✓"
+    assert len(claude_control.clean_typed("x" * 5000)) == claude_control.MAX_TYPE
+    assert claude_control.clean_typed(None) == ""
+
+
+def test_typing_reaches_only_a_live_terminal_session(home, paired, monkeypatch):
+    set_claude(approve=False)
+    assert paired.post("/api/claude/type/" + SID, json={"text": "hi"}).status_code == 403   # follows the approvals switch
+    set_claude(approve=True)
+    monkeypatch.setattr(claude_control.sys, "platform", "win32")
+    monkeypatch.setattr(claude_control.psutil, "Process", lambda pid: type("P", (), {"name": lambda self: "claude.exe"})())
+    ran = []
+    monkeypatch.setattr(claude_control.subprocess, "run", lambda args, **kw: ran.append((args, kw)) or type("R", (), {"returncode": 0})())
+    assert paired.post("/api/claude/type/not-a-session", json={"text": "hi"}).status_code == 400
+    assert paired.post("/api/claude/type/" + SID.replace("1", "9"), json={"text": "hi"}).status_code == 400   # not running
+    assert paired.post("/api/claude/type/" + SID, json=["hi"]).status_code == 400
+    r = paired.post("/api/claude/type/" + SID, json={"text": "run the tests\nplease"})
+    assert r.status_code == 200, r.text
+    args, kw = ran[-1]
+    assert args[1:] == ["-m", "dockly.console_type", str(os.getpid())]
+    assert kw["input"] == "run the tests please".encode("utf-8")              # the text goes on stdin, never on the command line
+    claude_control.pending["px"] = {"id": "px", "session": SID, "decision": None, "at": time.time()}
+    try:
+        r = paired.post("/api/claude/type/" + SID, json={"text": "hi"})
+        assert r.status_code == 400 and "request" in r.json()["detail"]          # keys would land in the permission menu
+    finally:
+        claude_control.pending.pop("px", None)
+    assert len(ran) == 1
+    assert not any("run the tests" in e.get("label", "") for e in main.action_log)   # the log records that you typed, not what
+
+
 def test_starting_sessions_is_off_by_default_and_checked(paired, monkeypatch):
     set_claude(launch=False)
     assert paired.post("/api/claude/new", json={"cwd": "/x", "prompt": "hi"}).status_code == 403

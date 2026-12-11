@@ -473,7 +473,7 @@ def _cc_gate(request: Request, flag: str | None = None, role: str = "full"):
 @router.post("/api/claude/permission/{rid}/{decision}")
 async def cc_permission(rid: str, decision: str, request: Request):
     """The phone answers a waiting Claude Code permission request: allow | deny | always (allow this kind of request for the rest of that session)."""
-    dev = _cc_gate(request, "approve")
+    dev = _cc_gate(request, "approve", role="buttons")    # local change: a "buttons" phone may answer (New / Stop stay full-only)
     if not claude_control.decide(rid, decision):
         raise HTTPException(404, "that request is gone (answered, or Claude stopped waiting)")
     log_action(dev, f"Claude request: {decision}", "claude", "ok")
@@ -500,6 +500,24 @@ async def cc_thread(session_id: str, request: Request):
         raise HTTPException(400, str(e))
     except (FileNotFoundError, OSError):
         raise HTTPException(404, "no conversation found for that session yet")
+
+
+@router.post("/api/claude/type/{session_id}")
+async def cc_type(session_id: str, request: Request):
+    """Type a message into a running terminal session's prompt and press Enter (Windows). Same switch as approvals."""
+    dev = _cc_gate(request, "approve", role="buttons")
+    try:
+        b = await request.json()
+        if not isinstance(b, dict):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(400, "bad request")
+    try:
+        await asyncio.to_thread(claude_control.type_text, session_id, str(b.get("text", "")))
+    except claude_control.LaunchError as e:
+        raise HTTPException(400, str(e))
+    log_action(dev, f"typed to Claude {session_id[:8]} ({len(claude_control.clean_typed(b.get('text')))} chars)", "claude", "ok")
+    return {"ok": True}
 
 
 @router.post("/api/claude/stop/{session_id}")

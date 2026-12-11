@@ -406,6 +406,49 @@ def stop_session(session_id: str) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Type into a running terminal session (Windows): see console_type.py for how
+# ---------------------------------------------------------------------------------------------------------------------
+MAX_TYPE = 2000
+DETACHED = 0x00000008 if sys.platform == "win32" else 0   # DETACHED_PROCESS: the helper starts with no console of its own
+_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f  ]+")
+
+
+def clean_typed(text) -> str:
+    """One line of plain text: newlines become spaces and every control character (Esc, Ctrl+..., Tab) is dropped, so
+    the phone can only ever type words into Claude's prompt, never press a key that answers a menu or interrupts."""
+    text = re.sub(r"[\r\n  ]+", " ", str(text or ""))
+    return _CTRL.sub("", text).strip()[:MAX_TYPE]
+
+
+def type_text(session_id: str, text: str) -> None:
+    """Type `text` + Enter into the prompt of a running terminal session. Raises LaunchError with a phone-readable reason."""
+    if sys.platform != "win32":
+        raise LaunchError("typing to a session is only supported on Windows")
+    if not _ID_RE.match(session_id or ""):
+        raise LaunchError("unknown session")
+    text = clean_typed(text)
+    if not text:
+        raise LaunchError("nothing to send")
+    d = next((x for x in _live_files() if x["sessionId"] == session_id), None)
+    if not d:
+        raise LaunchError("that session is not running any more")
+    if d.get("kind") in ("bg", "background"):
+        raise LaunchError("background sessions have no prompt to type into: open it first")
+    if session_id in pending_by_session():
+        raise LaunchError("answer its waiting request first (the keys would land in the permission menu)")
+    try:                                                   # the pid in the file must still be Claude, not a reused pid
+        name = psutil.Process(d["pid"]).name().lower()
+    except psutil.Error:
+        raise LaunchError("that session is not running any more")
+    if "claude" not in name and "node" not in name:
+        raise LaunchError("that session is not running any more")
+    p = subprocess.run([sys.executable, "-m", "dockly.console_type", str(d["pid"])], input=text.encode("utf-8"),
+                       capture_output=True, timeout=20, creationflags=DETACHED)
+    if p.returncode != 0:
+        raise LaunchError("could not reach that session's console")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Permission requests (from claude_hook.py) waiting for an answer from the phone
 # ---------------------------------------------------------------------------------------------------------------------
 pending: dict[str, dict] = {}   # request id -> {id, session, tool, summary, cwd, at, event, decision}

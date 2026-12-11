@@ -81,10 +81,10 @@
 .cck-empty code { background: rgba(255,255,255,.1); padding: 1px 6px; border-radius: 6px; }
 
 /* ---- action keys ---- */
-.cck-acts { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.cck-acts { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
 .cck-act {
-  display: flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 15px 10px; border-radius: 16px; font-size: 15px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; min-width: 0;
+  padding: 14px 6px; border-radius: 16px; font-size: 14px; font-weight: 700;
   border: 1px solid rgba(255,255,255,.12); color: #eef2fa; background: rgba(255,255,255,.06);
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s ease, filter .15s ease;
 }
@@ -92,6 +92,7 @@
 .cck-act.allow { background: rgba(55,208,138,.18); border-color: rgba(55,208,138,.45); }
 .cck-act.deny  { background: rgba(255,93,93,.16); border-color: rgba(255,93,93,.4); }
 .cck-act.new   { background: rgba(79,157,255,.16); border-color: rgba(79,157,255,.42); }
+.cck-act.type  { background: rgba(180,122,240,.16); border-color: rgba(180,122,240,.42); }
 .cck-act.cck-off { opacity: .4; }   /* namespaced: a bare .dim is Dockly's full-screen overlay */
 .cck-badge { font-size: 12px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: rgba(0,0,0,.35); display: inline-flex; align-items: center; justify-content: center; }
 
@@ -114,7 +115,8 @@
 .cck-sheet-t { font-size: 17px; font-weight: 700; }
 .cck-sheet-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .cck-sheet label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; opacity: .8; }
-.cck-sheet select, .cck-sheet input {
+.cck-sheet .cck-type-in { resize: none; font-family: inherit; line-height: 1.35; min-height: 84px; }
+.cck-sheet select, .cck-sheet input, .cck-sheet textarea {
   font-size: 15px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14);
   background: rgba(255,255,255,.06); color: #eef2fa; width: 100%;
 }

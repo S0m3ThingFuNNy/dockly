@@ -12,7 +12,8 @@
  *                       up only if a session is ever marked errored — we never fake it)
  *   idle   -> dimmed
  * Tap a key  -> /api/claude/focus/{id}  (jump the PC to that session's window).
- * Action keys: Approve / Reject (answer the oldest pending permission request) and New (start a session).
+ * Action keys: Approve / Reject (answer the oldest pending permission request), Type (send a message into a
+ * terminal session's prompt — phase 4) and New (start a session).
  */
 (function () {
   const W = window.DOCKLY_WIDGETS;
@@ -84,6 +85,7 @@
       // tap a session key -> jump the PC to that session
       el.querySelector(".cck-keys").addEventListener("click", async (e) => {
         const k = e.target.closest("[data-id]"); if (!k) return;
+        el._lastId = k.dataset.id;                             // the Type box starts on the session you last tapped
         buzz(15); k.classList.add("tapped"); setTimeout(() => k.classList.remove("tapped"), 180);
         const r = await post(`/api/claude/focus/${k.dataset.id}`);
         el._toast(r.ok ? "Jumped to it on your PC" : (r.msg || "Window not found"), !r.ok);
@@ -93,6 +95,7 @@
         const b = e.target.closest("[data-do]"); if (!b) return;
         const c = el._cc || {};
         if (b.dataset.do === "new") { buzz(15); return openSheet(el, c); }
+        if (b.dataset.do === "type") { buzz(15); return openTypeSheet(el, c); }
         const pend = (c.pending || []).filter((p) => !p.decision);
         if (!pend.length) { buzz([20, 40, 20]); return el._toast("Nothing waiting to approve", true); }
         const p = pend[0];
@@ -131,6 +134,7 @@
       const ah =
         `<button class="cck-act allow${waiting ? "" : " cck-off"}" data-do="allow">✓ Approve${waiting ? ` <span class="cck-badge">${waiting}</span>` : ""}</button>
          <button class="cck-act deny${waiting ? "" : " cck-off"}" data-do="deny">✕ Reject</button>
+         <button class="cck-act type${c.approve && sess.some((s) => s.kind !== "background") ? "" : " cck-off"}" data-do="type">⌨ Type</button>
          <button class="cck-act new${c.launch ? "" : " cck-off"}" data-do="new">＋ New</button>`;
       if (el._ah !== ah) { el._ah = ah; acts.innerHTML = ah; }
     },
@@ -161,6 +165,41 @@
       const r = await post("/api/claude/new", { cwd: v("cwd"), model: v("model"), mode: v("mode") || "manual", prompt: v("prompt"), name: "phone" });
       el._toast(r.ok ? "Started" : (r.msg || "Could not start"), !r.ok);
       if (r.ok) wrap.innerHTML = "";
+    });
+  }
+
+  // Phase 4: type a message straight into a running terminal session's prompt (+ Enter) via /api/claude/type/{id}
+  function openTypeSheet(el, c) {
+    if (!c.approve) return el._toast("Turn on approvals from the phone in Settings to type", true);
+    const sess = (c.sessions || []).filter((s) => s.kind !== "background");
+    if (!sess.length) return el._toast("No terminal session to type into", true);
+    const pick = sess.some((s) => s.id === el._lastId) ? el._lastId : sess[0].id;
+    const wrap = el.querySelector(".cck-sheet-wrap");
+    wrap.innerHTML =
+      `<div class="cck-sheet" data-noswipe>
+         <div class="cck-sheet-t">Type to Claude</div>
+         <label>Session<select data-f="sid">${sess.map((s) =>
+           `<option value="${esc(s.id)}"${s.id === pick ? " selected" : ""}>${esc(s.name)} · ${esc(STATE[s.state] || s.state)}</option>`).join("")}</select></label>
+         <textarea data-f="text" class="cck-type-in" rows="3" maxlength="2000" placeholder="Message — sent as if you typed it, then Enter"></textarea>
+         <div class="cck-sheet-b"><button data-s="go" class="go">Send ⏎</button><button data-s="x">Close</button></div>
+       </div>`;
+    const box = wrap.querySelector('[data-f="text"]');
+    setTimeout(() => { try { box.focus(); } catch {} }, 50);
+    let busy = false;
+    const send = async () => {
+      const text = box.value.trim(), sid = wrap.querySelector('[data-f="sid"]').value;
+      if (!text || busy) return;
+      busy = true; buzz(20);
+      const r = await post(`/api/claude/type/${encodeURIComponent(sid)}`, { text });
+      busy = false;
+      el._toast(r.ok ? "Sent" : (r.msg || "Could not send"), !r.ok);
+      if (r.ok) { el._lastId = sid; wrap.innerHTML = ""; }
+    };
+    box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    wrap.querySelector(".cck-sheet").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-s]"); if (!b) return;
+      if (b.dataset.s === "x") { wrap.innerHTML = ""; return; }
+      send();
     });
   }
 
