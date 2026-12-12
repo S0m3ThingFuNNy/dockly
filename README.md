@@ -12,6 +12,7 @@
 > - **Approve / Reject** pending permission requests from the phone, and **⌨ Type** a message straight into a session. Typing goes into the session's own console window, so it works with the window minimised or in a background tab and never steals focus.
 > - **Clawd**, a pixel pet whose mood follows your sessions (napping, working, needs you, done, a little courtroom for risky commands, a ghost for deletes), with 5-hour and weekly token usage bars.
 > - **Activity feed**, a card that shows what a session is doing right now, newest first: commands it ran (with a line of output), files it edited (+/− lines), searches and reads. It follows the session that needs you or is working; tap a chip to pin one.
+> - **Verse of the Day**, a King James Version verse (built in, works offline) that changes daily or hourly; tap for another. Add your own verses in Settings, or show only yours.
 > - **Auto-snap.** When a session newly needs you, the phone jumps to the Claude page and wakes from its dimmed clock.
 > - **Upright layout.** With the phone standing up, the session keys take the full width, Clawd gets a big full-width card, short pages fill the screen, and a row of small buttons (e.g. Lock + Sleep) stretches to fill its row.
 > - **Big preview in Settings.** A **⤢ Big preview** button beside *Live preview* pops the phone out large, lying down or upright, with page buttons. It shows unsaved edits as you make them; Esc closes it.
@@ -24,6 +25,27 @@
 > dockly start
 > ```
 > Then add the **Claude session keys** and **Clawd** cards to a page in Settings. The fork's panel code lives in `panel/widgets.local.js` and `panel/extra.local.css`, so it stays separate from upstream changes (an editable install serves them straight from the clone).
+>
+> **Add your own card.** A card is a small block of JavaScript in `panel/widgets.local.js`, plus CSS in `panel/extra.local.css` if it needs styling. This is the whole recipe:
+> ```js
+> (function () {
+>   const W = window.DOCKLY_WIDGETS; if (!W) return;
+>   W.hello = {                                   // "hello" is the card's type, saved in your layout
+>     title: "Hello", icon: "👋", cat: "Fun",       // how it appears in Settings > Add a card
+>     size: { w: 4, h: 2 },                         // default size lying down (the grid is 12 x 6)
+>     portrait: { cols: 4, rows: 1 },               // optional: size when the phone stands upright (4 columns)
+>     defaults: { name: "friend" },
+>     fields: [{ key: "name", label: "Who to greet", type: "text" }],   // text, number, bool, select, lines
+>     mount(el, o) {                                // draw the card; o = its settings
+>       el.innerHTML = `<div class="label">Hello</div><div class="big">Hi, ${o.name}!</div>`;
+>       const t = setInterval(() => {}, 60000);     // timers are fine...
+>       return () => clearInterval(t);              // ...return a cleanup so they stop when the page changes
+>     },
+>     // update(m, el) { }                          // optional: called with live PC data every second
+>   };
+> })();
+> ```
+> Save the file, refresh Settings, and the card appears in the card list; the **⤢ Big preview** shows it at the phone's real size before you press Save. The phone picks it up the next time the panel reloads. To get live Claude data in `update(m, el)` (`m.cc`), the type name must start with `cc`. The built-in cards in this file (`verse`, `ccfeed`, `cckeys`, `ccpet`) are fuller examples.
 
 <p align="center">
   <a href="https://dharma-09.github.io/dockly/"><img src="https://raw.githubusercontent.com/Dharma-09/dockly/main/docs/img/social-preview.png" alt="Dockly: an old phone as a desk dashboard and control deck" width="820"></a>

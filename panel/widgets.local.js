@@ -589,3 +589,115 @@
   window.addEventListener("resize", kick);
   kick();
 })();
+
+/* ---- verse: Verse of the Day ----
+   King James Version (public domain), built in, so it works offline and nothing leaves your network.
+   The same verse shows all day on every screen (picked from the date); tap for another. Add your own in Settings. */
+(function () {
+  const W = window.DOCKLY_WIDGETS; if (!W) return;
+  const esc = window.DOCKLY_ESC || ((s) => String(s ?? ""));
+  const KJV = [
+    ["For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.", "John 3:16"],
+    ["The LORD is my shepherd; I shall not want.", "Psalm 23:1"],
+    ["I can do all things through Christ which strengtheneth me.", "Philippians 4:13"],
+    ["Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.", "Proverbs 3:5–6"],
+    ["For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.", "Jeremiah 29:11"],
+    ["But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.", "Isaiah 40:31"],
+    ["And we know that all things work together for good to them that love God, to them who are the called according to his purpose.", "Romans 8:28"],
+    ["Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.", "Joshua 1:9"],
+    ["Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.", "Psalm 46:10"],
+    ["Come unto me, all ye that labour and are heavy laden, and I will give you rest.", "Matthew 11:28"],
+    ["This is the day which the LORD hath made; we will rejoice and be glad in it.", "Psalm 118:24"],
+    ["It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.", "Lamentations 3:22–23"],
+    ["Thy word is a lamp unto my feet, and a light unto my path.", "Psalm 119:105"],
+    ["Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.", "Isaiah 41:10"],
+    ["But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", "Matthew 6:33"],
+    ["Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.", "Philippians 4:6"],
+    ["And now abideth faith, hope, charity, these three; but the greatest of these is charity.", "1 Corinthians 13:13"],
+    ["The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?", "Psalm 27:1"],
+    ["Now faith is the substance of things hoped for, the evidence of things not seen.", "Hebrews 11:1"],
+    ["And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.", "Romans 12:2"],
+    ["But the fruit of the Spirit is love, joy, peace, longsuffering, gentleness, goodness, faith, meekness, temperance: against such there is no law.", "Galatians 5:22–23"],
+    ["For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.", "2 Timothy 1:7"],
+    ["Delight thyself also in the LORD; and he shall give thee the desires of thine heart.", "Psalm 37:4"],
+    ["Commit thy works unto the LORD, and thy thoughts shall be established.", "Proverbs 16:3"],
+    ["He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?", "Micah 6:8"],
+    ["Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.", "Matthew 5:16"],
+    ["Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.", "John 14:27"],
+    ["These things I have spoken unto you, that in me ye might have peace. In the world ye shall have tribulation: but be of good cheer; I have overcome the world.", "John 16:33"],
+    ["Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost.", "Romans 15:13"],
+    ["Casting all your care upon him; for he careth for you.", "1 Peter 5:7"],
+    ["O taste and see that the LORD is good: blessed is the man that trusteth in him.", "Psalm 34:8"],
+    ["I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.", "Psalm 121:1–2"],
+    ["Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee.", "Isaiah 26:3"],
+    ["The LORD is good, a strong hold in the day of trouble; and he knoweth them that trust in him.", "Nahum 1:7"],
+    ["Cast thy burden upon the LORD, and he shall sustain thee: he shall never suffer the righteous to be moved.", "Psalm 55:22"],
+    ["If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.", "James 1:5"],
+    ["He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.", "Psalm 91:1"],
+    ["Be strong and of a good courage, fear not, nor be afraid of them: for the LORD thy God, he it is that doth go with thee; he will not fail thee, nor forsake thee.", "Deuteronomy 31:6"],
+    ["For his anger endureth but a moment; in his favour is life: weeping may endure for a night, but joy cometh in the morning.", "Psalm 30:5"],
+    ["Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.", "2 Corinthians 5:17"],
+    ["Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD, my strength, and my redeemer.", "Psalm 19:14"],
+    ["The name of the LORD is a strong tower: the righteous runneth into it, and is safe.", "Proverbs 18:10"],
+    ["Thou wilt shew me the path of life: in thy presence is fulness of joy; at thy right hand there are pleasures for evermore.", "Psalm 16:11"],
+    ["Blessed are the peacemakers: for they shall be called the children of God.", "Matthew 5:9"],
+    ["Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.", "John 8:12"],
+    ["Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.", "John 14:6"],
+    ["We love him, because he first loved us.", "1 John 4:19"],
+    ["He that loveth not knoweth not God; for God is love.", "1 John 4:8"],
+    ["But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.", "Romans 5:8"],
+    ["Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name.", "Psalm 100:4"],
+    ["Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.", "1 Thessalonians 5:16–18"],
+    ["Jesus Christ the same yesterday, and to day, and for ever.", "Hebrews 13:8"],
+    ["I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well.", "Psalm 139:14"],
+    ["And Jesus looking upon them saith, With men it is impossible, but not with God: for with God all things are possible.", "Mark 10:27"],
+    ["The LORD thy God in the midst of thee is mighty; he will save, he will rejoice over thee with joy; he will rest in his love, he will joy over thee with singing.", "Zephaniah 3:17"],
+    ["Truly my soul waiteth upon God: from him cometh my salvation.", "Psalm 62:1"],
+    ["A friend loveth at all times, and a brother is born for adversity.", "Proverbs 17:17"],
+    ["And let us not be weary in well doing: for in due season we shall reap, if we faint not.", "Galatians 6:9"],
+    ["The LORD is nigh unto all them that call upon him, to all that call upon him in truth.", "Psalm 145:18"],
+    ["Therefore being justified by faith, we have peace with God through our Lord Jesus Christ.", "Romans 5:1"],
+    ["Wait on the LORD: be of good courage, and he shall strengthen thine heart: wait, I say, on the LORD.", "Psalm 27:14"],
+    ["A soft answer turneth away wrath: but grievous words stir up anger.", "Proverbs 15:1"],
+    ["Beloved, let us love one another: for love is of God; and every one that loveth is born of God, and knoweth God.", "1 John 4:7"],
+    ["God is our refuge and strength, a very present help in trouble.", "Psalm 46:1"],
+    ["Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened unto you.", "Matthew 7:7"],
+  ];
+  // "text — reference" (also accepts " - " or "|"); a line with no reference is shown without one
+  const parseMine = (v) => (Array.isArray(v) ? v : String(v || "").split("\n")).map((l) => String(l).trim()).filter(Boolean)
+    .map((l) => { const m = /^(.*\S)\s*(?:—|–|\s-\s|\|)\s*([^—–|]+)$/.exec(l); return m ? [m[1].replace(/^["“]|["”]$/g, ""), m[2].trim()] : [l, ""]; });
+  const dayNo = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 366; };
+
+  W.verse = {
+    title: "Verse of the day", icon: "📖", cat: "Fun", size: { w: 4, h: 3 }, portrait: { cols: 4, rows: 2 },
+    defaults: { mine: "", only_mine: false, every: "day" },
+    fields: [
+      { key: "mine", label: "Your own verses — one per line, like: Be still, and know that I am God — Psalm 46:10", type: "lines" },
+      { key: "only_mine", label: "Only show my verses", type: "bool" },
+      { key: "every", label: "New verse", type: "select", options: [["day", "Every day"], ["hour", "Every hour"], ["tap", "Only when I tap"]] },
+    ],
+    mount(el, o) {
+      el.classList.add("vod");
+      el.innerHTML = `<div class="vod-label">Verse of the day</div>
+        <div class="vod-mid"><blockquote class="vod-text"></blockquote><div class="vod-ref"></div></div>`;
+      const mine = parseMine(o.mine), list = o.only_mine && mine.length ? mine : mine.concat(KJV);
+      const text = el.querySelector(".vod-text"), ref = el.querySelector(".vod-ref"), mid = el.querySelector(".vod-mid");
+      const base = () => (o.every === "hour" ? dayNo() * 24 + new Date().getHours() : dayNo());
+      let shift = 0, shownFor = null;
+      const fit = () => {   // largest font that still fits the card
+        let lo = 12, hi = 40;
+        while (hi - lo > 0.5) { const m = (lo + hi) / 2; text.style.fontSize = m + "px"; (mid.scrollHeight <= mid.clientHeight + 1 && mid.scrollWidth <= mid.clientWidth + 1) ? (lo = m) : (hi = m); }
+        text.style.fontSize = lo + "px";
+      };
+      const draw = () => {
+        const v = list[(((base() * 7919) % list.length) + shift + list.length) % list.length] || ["", ""];
+        text.textContent = v[0]; ref.textContent = v[1]; ref.hidden = !v[1]; shownFor = base(); fit();
+      };
+      el.addEventListener("click", () => { shift++; draw(); try { navigator.vibrate && navigator.vibrate(8); } catch {} });
+      draw();
+      const iv = setInterval(() => { if (o.every !== "tap" && base() !== shownFor) { shift = 0; draw(); } }, 60000);
+      const ro = window.ResizeObserver ? new ResizeObserver(() => fit()) : null; if (ro) ro.observe(el);
+      return () => { clearInterval(iv); if (ro) ro.disconnect(); };
+    },
+  };
+})();
