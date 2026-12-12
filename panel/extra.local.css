@@ -236,3 +236,15 @@ body:not(.portrait) .cck-k-snip { -webkit-line-clamp: 1; }
 .vod-text { margin: 0; font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Noto Serif", serif; line-height: 1.3; color: #f3eee4; text-wrap: pretty; }
 .vod-ref { flex: none; align-self: flex-end; font-size: 13px; font-weight: 700; letter-spacing: .3px; color: #ffcf78; }
 .vod-ref::before { content: "— "; opacity: .6; }
+.vod-ref-in { display: none; font-family: system-ui, sans-serif; font-size: .78em; white-space: nowrap; }
+.vod-tight { padding: 9px 13px; }
+.vod-tight .vod-label, .vod-tight .vod-ref-out { display: none; }
+.vod-tight .vod-ref-in:not([hidden]) { display: inline; }
+.vod-tight .vod-text { line-height: 1.22; }
+
+/* What's Playing + Volume upright: use Dockly's own compact (lying-down) sizes, so it fits a 1-row slot on a busy page */
+body.portrait .mc .mc-in { padding: 6px 10px 5px; gap: 8px; } body.portrait .mc .mc-main { gap: 2px; }
+body.portrait .mc .mc-vol { width: 30px; gap: 3px; } body.portrait .mc .mc-vol .vtrack { width: 7px; min-height: 40px; border-radius: 4px; }
+body.portrait .mc .mc-vol .vtrack i { border-radius: 0 0 4px 4px; } body.portrait .mc .mc-vol .pct { font-size: 10.5px; }
+body.portrait .mc .mc-ctl button { height: 26px; } body.portrait .mc .mc-ctl .pp { width: 34px; height: 34px; }
+body.portrait .mc .np-art { max-height: 56px; } body.portrait .mc .mc-vol .mute { height: 22px; }

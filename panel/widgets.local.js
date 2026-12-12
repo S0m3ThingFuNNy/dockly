@@ -679,19 +679,26 @@
     mount(el, o) {
       el.classList.add("vod");
       el.innerHTML = `<div class="vod-label">Verse of the day</div>
-        <div class="vod-mid"><blockquote class="vod-text"></blockquote><div class="vod-ref"></div></div>`;
+        <div class="vod-mid"><blockquote class="vod-text"><span class="vod-t"></span> <span class="vod-ref vod-ref-in"></span></blockquote><div class="vod-ref vod-ref-out"></div></div>`;
       const mine = parseMine(o.mine), list = o.only_mine && mine.length ? mine : mine.concat(KJV);
-      const text = el.querySelector(".vod-text"), ref = el.querySelector(".vod-ref"), mid = el.querySelector(".vod-mid");
+      const text = el.querySelector(".vod-text"), mid = el.querySelector(".vod-mid");
       const base = () => (o.every === "hour" ? dayNo() * 24 + new Date().getHours() : dayNo());
       let shift = 0, shownFor = null;
-      const fit = () => {   // largest font that still fits the card
-        let lo = 12, hi = 40;
-        while (hi - lo > 0.5) { const m = (lo + hi) / 2; text.style.fontSize = m + "px"; (mid.scrollHeight <= mid.clientHeight + 1 && mid.scrollWidth <= mid.clientWidth + 1) ? (lo = m) : (hi = m); }
+      const fits = () => mid.scrollHeight <= mid.clientHeight + 1 && mid.scrollWidth <= mid.clientWidth + 1;
+      const size = (min) => {   // largest font that still fits the card
+        let lo = min, hi = 40;
+        while (hi - lo > 0.5) { const m = (lo + hi) / 2; text.style.fontSize = m + "px"; fits() ? (lo = m) : (hi = m); }
         text.style.fontSize = lo + "px";
+      };
+      const fit = () => {   // a short card drops its label and puts the reference on the verse's last line before going tiny
+        el.classList.remove("vod-tight"); size(14);
+        if (!fits()) { el.classList.add("vod-tight"); size(10.5); }
       };
       const draw = () => {
         const v = list[(((base() * 7919) % list.length) + shift + list.length) % list.length] || ["", ""];
-        text.textContent = v[0]; ref.textContent = v[1]; ref.hidden = !v[1]; shownFor = base(); fit();
+        el.querySelector(".vod-t").textContent = v[0];
+        el.querySelectorAll(".vod-ref").forEach((r) => { r.textContent = v[1]; r.hidden = !v[1]; });
+        shownFor = base(); fit();
       };
       el.addEventListener("click", () => { shift++; draw(); try { navigator.vibrate && navigator.vibrate(8); } catch {} });
       draw();
