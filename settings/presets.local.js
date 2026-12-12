@@ -13,8 +13,8 @@
   body.lp-big .side.right { z-index: 901; background: transparent; border-color: transparent; box-shadow: none; }
   body.lp-big .side.right > :not(.phone) { visibility: hidden; }
   body.lp-big .phone { position: fixed; z-index: 901; left: 50%; top: calc(50% + 28px); transform: translate(-50%, -50%);
-    width: min(92vw, calc((100vh - 150px) * 800 / 360)); margin: 0; box-shadow: 0 30px 90px rgba(0,0,0,.7); }
-  body.lp-big .phone.portrait { width: min(92vw, calc((100vh - 170px) * 360 / 760 + 24px)); }
+    width: min(92vw, calc((100vh - 150px) * 780 / 360)); margin: 0; box-shadow: 0 30px 90px rgba(0,0,0,.7); }
+  body.lp-big .phone.portrait { width: min(92vw, calc((100vh - 170px) * 360 / 780 + 24px)); }
   body.lp-big #lpBar { display: flex; position: fixed; z-index: 902; top: 18px; left: 50%; transform: translateX(-50%);
     align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; white-space: nowrap;
     background: rgba(16,21,34,.96); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 13px; }
@@ -67,6 +67,36 @@
     btn.onclick = open;
     shade.onclick = close;
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("lp-big")) close(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
+
+
+/* ---- Preview at MY phone's exact size ----
+   Dockly's preview renders a generic phone (800x360 lying down, 360x760 upright). This OnePlus runs the panel
+   fullscreen at 360x780 CSS px (measured on the phone: innerWidth/innerHeight, devicePixelRatio 3), so the preview
+   is re-scaled to that after settings.js sizes it. Change PHONE if the phone (or its Display size setting) changes. */
+(function () {
+  const PHONE = { w: 360, h: 780 };   // upright; lying down is the same, swapped
+  function fit() {
+    const s = document.getElementById("screen"), f = document.getElementById("preview"), ph = document.querySelector(".phone");
+    if (!s || !f || !ph || !s.clientWidth) return;
+    const port = ph.classList.contains("portrait");
+    const w = port ? PHONE.w : PHONE.h, h = port ? PHONE.h : PHONE.w, k = s.clientWidth / w;
+    const want = { width: w + "px", height: h + "px", transform: `scale(${k})` };
+    if (f.style.width !== want.width || f.style.height !== want.height || f.style.transform !== want.transform) Object.assign(f.style, want);
+    const sh = `${h * k}px`; if (s.style.height !== sh) s.style.height = sh;
+    s.style.aspectRatio = `${w} / ${h}`;
+  }
+  function setup() {
+    const f = document.getElementById("preview"), s = document.getElementById("screen"), ph = document.querySelector(".phone");
+    if (!f || !s || !ph) return;
+    // settings.js re-applies its own sizes on resize / rotate; put ours back right after (fit() only writes when different, so no loop)
+    new MutationObserver(fit).observe(f, { attributes: true, attributeFilter: ["style"] });
+    new MutationObserver(fit).observe(ph, { attributes: true, attributeFilter: ["class"] });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(s);
+    window.addEventListener("resize", () => requestAnimationFrame(fit));
+    fit();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
 })();

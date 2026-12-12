@@ -436,8 +436,17 @@
   if (!grid) return;
   let busy = false;
   const fill = () => {
-    if (busy || !document.body.classList.contains("portrait")) return;
+    if (busy) return;
+    if (!document.body.classList.contains("portrait")) { grid.style.gridAutoRows = ""; return; }
     busy = true;
+    // 1) rows share the screen height evenly (min 104px, so a long page scrolls instead of squashing its cards)
+    grid.style.gridAutoRows = "104px";                          // measure the row count at the minimum size
+    const cs = getComputedStyle(grid);
+    const nRows = Math.max(1, cs.gridTemplateRows.split(" ").filter(Boolean).length);
+    const gap = parseFloat(cs.rowGap) || 0, pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const H = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    grid.style.gridAutoRows = `${Math.max(104, Math.floor((H - pad - gap * (nRows - 1)) / nRows))}px`;
+    // 2) a row made only of 1-wide buttons that leaves a gap is widened to fill it
     const cards = [...grid.children];
     cards.forEach((c) => { if (c._lpSpan) { c.style.gridColumn = c._lpSpan; c._lpSpan = null; } });   // undo the last pass
     const rows = new Map();                                     // group the cards by the row they start on
