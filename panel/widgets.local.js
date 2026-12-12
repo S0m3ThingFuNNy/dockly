@@ -363,6 +363,128 @@
       setBar('[data-u="week"]', (u.week || {}).tokens || 0, o.week_budget);
     },
   };
+
+  /* ---- ccfeed: "Activity" — a live feed of what one session is doing (commands, edits, reads), newest first ----
+     Reads Dockly's own GET /api/claude/thread/{id} (allowed for the buttons role). Follows the session that needs you /
+     is working unless you tap a chip to pin one. Polls only while the card is on screen: fast while busy, slow when idle. */
+  const TOOL = {
+    Bash: ["⌨", "Ran"], PowerShell: ["⌨", "Ran"], Edit: ["✎", "Edited"], MultiEdit: ["✎", "Edited"], Write: ["＋", "Wrote"],
+    Read: ["👁", "Read"], Grep: ["⌕", "Searched"], Glob: ["⌕", "Found"], WebFetch: ["🌐", "Fetched"], WebSearch: ["🌐", "Searched web"],
+    Agent: ["🤖", "Agent"], Task: ["🤖", "Agent"], TodoWrite: ["☑", "Planned"], NotebookEdit: ["✎", "Edited"],
+  };
+  const toolOf = (n) => TOOL[n] || (/^mcp__/.test(n) ? ["🔌", n.replace(/^mcp__[^_]+(?:_[^_]+)*?__/, "").replace(/_/g, " ")] : ["•", n || "Tool"]);
+  const FILE_TOOLS = new Set(["Edit", "MultiEdit", "Write", "Read", "NotebookEdit"]);
+  const ago = (ts) => { if (!ts) return ""; const s = Math.max(0, Math.round(Date.now() / 1000 - ts)); return s < 60 ? s + "s" : s < 3600 ? Math.round(s / 60) + "m" : Math.round(s / 3600) + "h"; };
+  // keep the part of a command that says what it does: drop "cd <dir> &&" / "export X=..;" preambles, shorten home paths to ~
+  const home = (t) => String(t || "").replace(/(?:[A-Za-z]:|\/[a-z]|)[\\/]Users[\\/][^\\/"']+/gi, "~");
+  const cleanCmd = (t) => {
+    let c = home(t).trim(), prev;
+    do { prev = c; c = c.replace(/^(?:export\s+\S+=\S*\s*;\s*|[A-Z_][A-Z0-9_]*=("[^"]*"|'[^']*'|\S*)\s*;\s*|cd\s+("[^"]*"|'[^']*'|\S+)\s*(?:&&|;)\s*)/, ""); } while (c !== prev);
+    return c;
+  };
+  const DEMO_THREAD = () => {
+    const t = Date.now() / 1000;
+    return { branch: "main", turns: [
+      { role: "you", text: "Make the panel look good when the phone is standing upright", tools: [], ts: t - 300 },
+      { role: "claude", text: "", ts: t - 200, tools: [
+        { name: "Bash", desc: "git status -sb", out: "## main...origin/main", diff: "" },
+        { name: "Read", desc: "C:\\code\\dockly\\panel\\panel.js", out: "", diff: "" },
+        { name: "Grep", desc: "portrait", out: "panel.js:158 panel.css:31", diff: "" } ] },
+      { role: "claude", text: "", ts: t - 40, tools: [
+        { name: "Edit", desc: "C:\\code\\dockly\\panel\\extra.local.css", out: "", diff: "+12 -2" },
+        { name: "Edit", desc: "C:\\code\\dockly\\panel\\widgets.local.js", out: "", diff: "+31 -0" },
+        { name: "Bash", desc: "python -m pytest -q", out: "169 passed, 4 skipped in 26.9s", diff: "" } ] },
+    ] };
+  };
+
+  W.ccfeed = {
+    title: "Claude activity feed", icon: "📜", size: { w: 6, h: 6 }, portrait: { cols: 4, rows: 3 },
+    defaults: { follow: true, output: true },
+    fields: [
+      { key: "follow", label: "Follow the session that needs you / is working", type: "bool" },
+      { key: "output", label: "Show a line of each command's output", type: "bool" },
+    ],
+    mount(el, o) {
+      el.classList.add("ccf"); el._o = o || {};
+      el.innerHTML = `<div class="ccf-head"><span class="ccf-title">Activity</span><span class="ccf-chips" data-noswipe></span></div>
+        <div class="ccf-task"></div><div class="ccf-list" data-noswipe><div class="ccf-empty">Waiting for a Claude Code session…</div></div>`;
+      const S = el._s = { pinned: null, sid: null, sessions: [], last: "", timer: 0, busy: false, gone: false };
+      el.querySelector(".ccf-chips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-sid]"); if (!b) return;
+        S.pinned = b.dataset.sid === "auto" ? null : b.dataset.sid; buzz(8);
+        W.ccfeed._pick(el); W.ccfeed._chips(el); S.last = ""; W.ccfeed._poll(el, true);
+      });
+      const tick = () => { if (S.gone) return; W.ccfeed._poll(el); const st = (S.sessions.find((s) => s.id === S.sid) || {}).state;
+        S.timer = setTimeout(tick, document.hidden ? 20000 : (st === "working" || st === "needs") ? 3000 : 12000); };
+      S.timer = setTimeout(tick, 600);
+      if (window.DOCKLY_DEMO) W.ccfeed.update({}, el);
+      return () => { S.gone = true; clearTimeout(S.timer); };
+    },
+    update(m, el) {
+      const c = data(m), S = el._s; if (!S) return;
+      S.sessions = (c && c.sessions) || [];
+      const prev = S.sid; W.ccfeed._pick(el); W.ccfeed._chips(el);
+      if (S.sid !== prev) { S.last = ""; W.ccfeed._poll(el, true); }
+    },
+    _pick(el) {   // pinned session if still alive, else (follow) the one that needs you / is busy / most recent
+      const S = el._s, o = el._o, ss = S.sessions;
+      if (S.pinned && ss.some((s) => s.id === S.pinned)) { S.sid = S.pinned; return; }
+      S.pinned = null;
+      const rank = { needs: 0, working: 1, done: 2, idle: 3 };
+      const best = [...ss].sort((a, b) => (rank[a.state] ?? 4) - (rank[b.state] ?? 4) || (a.age || 0) - (b.age || 0))[0];
+      if (o.follow !== false || !S.sid || !ss.some((s) => s.id === S.sid)) S.sid = best ? best.id : null;
+    },
+    _chips(el) {
+      const S = el._s, box = el.querySelector(".ccf-chips");
+      const html = (S.sessions.length > 1 ? `<button data-sid="auto" class="ccf-chip${S.pinned ? "" : " on"}">Auto</button>` : "") +
+        S.sessions.slice(0, 6).map((s) => `<button data-sid="${esc(s.id)}" class="ccf-chip st-${esc(s.state)}${s.id === S.sid && (S.pinned || S.sessions.length === 1) ? " on" : ""}${s.id === S.sid ? " cur" : ""}"><i></i>${esc(s.name)}</button>`).join("");
+      if (box._h !== html) { box._h = html; box.innerHTML = html; }
+    },
+    async _poll(el, force) {
+      const S = el._s; if (S.busy || S.gone || (!force && document.hidden)) return;
+      if (!S.sid) { W.ccfeed._draw(el, null); return; }
+      S.busy = true;
+      try {
+        let th;
+        if (window.DOCKLY_DEMO) th = DEMO_THREAD();
+        else { const r = await fetch(`/api/claude/thread/${encodeURIComponent(S.sid)}`, { headers: auth(), cache: "no-store" }); th = r.ok ? await r.json() : { err: r.status }; }
+        W.ccfeed._draw(el, th);
+      } catch { W.ccfeed._draw(el, { err: "offline" }); }
+      S.busy = false;
+    },
+    _draw(el, th) {
+      const S = el._s, o = el._o, list = el.querySelector(".ccf-list"), task = el.querySelector(".ccf-task");
+      let rows = [], ask = "";
+      if (th && th.turns) {
+        for (const t of th.turns) {
+          if (t.role === "you") { ask = t.text; continue; }
+          (t.tools || []).forEach((x) => rows.push({ ...x, ts: t.ts }));
+        }
+        rows = rows.slice(-14).reverse();
+      }
+      const key = JSON.stringify([S.sid, ask, rows.map((r) => [r.name, r.desc, r.diff, r.out]), th && th.err]);
+      const sess = S.sessions.find((s) => s.id === S.sid);
+      task.innerHTML = ask ? `<span class="ccf-tk">Task</span>${esc(plain(ask))}` : "";
+      if (key === S.last) { list.querySelectorAll("[data-ts]").forEach((n) => { n.textContent = ago(+n.dataset.ts); }); return; }
+      S.last = key;
+      if (!S.sid) { list.innerHTML = `<div class="ccf-empty">Waiting for a Claude Code session…</div>`; return; }
+      if (th && th.err) { list.innerHTML = `<div class="ccf-empty">${th.err === 404 ? "No activity yet in " + esc(sess ? sess.name : "this session") : th.err === 403 ? "This phone may not read sessions" : "Can't reach the PC"}</div>`; return; }
+      if (!rows.length) { list.innerHTML = `<div class="ccf-empty">${esc(sess ? sess.name : "Session")} hasn't run anything yet</div>`; return; }
+      let shown = "";
+      list.innerHTML = rows.map((r, i) => {
+        const when = ago(r.ts), showWhen = when !== shown; shown = when;   // tools of one reply share a time: show it once
+        const [ic, verb] = toolOf(r.name);
+        const file = FILE_TOOLS.has(r.name) && r.desc ? r.desc.split(/[\\/]/) : null;
+        const what = file ? `<b>${esc(file.pop())}</b><span class="ccf-dir">${esc(file.slice(-2).join("/"))}</span>` : `<code>${esc(/^(Bash|PowerShell)$/.test(r.name) ? cleanCmd(r.desc) : home(r.desc))}</code>`;
+        const diff = r.diff ? r.diff.split(" ").map((d) => `<span class="${d[0] === "+" ? "ccf-add" : "ccf-del"}">${esc(d.replace("-", "−"))}</span>`).join("") : "";
+        return `<div class="ccf-row t-${esc(r.name)}${i === 0 ? " new" : ""}">
+          <span class="ccf-ic">${ic}</span>
+          <div class="ccf-body"><div class="ccf-l1"><span class="ccf-verb">${esc(verb)}</span>${diff}${showWhen ? `<span class="ccf-ago" data-ts="${r.ts || 0}">${when}</span>` : ""}</div>
+          <div class="ccf-what">${what}</div>${o.output !== false && r.out && !file ? `<div class="ccf-out">${esc(home(r.out))}</div>` : ""}</div></div>`;
+      }).join("");
+    },
+  };
+
 })();
 
 /* ===================================================================================
