@@ -591,77 +591,80 @@
 })();
 
 /* ---- verse: Verse of the Day ----
-   King James Version (public domain), built in, so it works offline and nothing leaves your network.
+   New King James Version (NKJV), built in, so it works offline and nothing leaves your network.
    The same verse shows all day on every screen (picked from the date); tap for another. Add your own in Settings. */
 (function () {
   const W = window.DOCKLY_WIDGETS; if (!W) return;
   const esc = window.DOCKLY_ESC || ((s) => String(s ?? ""));
-  const KJV = [
-    ["For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.", "John 3:16"],
+  // New King James Version. Scripture taken from the New King James Version®. Copyright © 1982 by Thomas Nelson.
+  // Used by permission. All rights reserved. (Thomas Nelson allows quoting up to 500 verses with this notice.)
+  // Text checked against the published NKJV on 2026-12-12.
+  const NKJV = [
+    ["For God so loved the world that He gave His only begotten Son, that whoever believes in Him should not perish but have everlasting life.", "John 3:16"],
     ["The LORD is my shepherd; I shall not want.", "Psalm 23:1"],
-    ["I can do all things through Christ which strengtheneth me.", "Philippians 4:13"],
-    ["Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.", "Proverbs 3:5–6"],
-    ["For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.", "Jeremiah 29:11"],
-    ["But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.", "Isaiah 40:31"],
-    ["And we know that all things work together for good to them that love God, to them who are the called according to his purpose.", "Romans 8:28"],
-    ["Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.", "Joshua 1:9"],
-    ["Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.", "Psalm 46:10"],
-    ["Come unto me, all ye that labour and are heavy laden, and I will give you rest.", "Matthew 11:28"],
-    ["This is the day which the LORD hath made; we will rejoice and be glad in it.", "Psalm 118:24"],
-    ["It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.", "Lamentations 3:22–23"],
-    ["Thy word is a lamp unto my feet, and a light unto my path.", "Psalm 119:105"],
-    ["Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.", "Isaiah 41:10"],
-    ["But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", "Matthew 6:33"],
-    ["Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.", "Philippians 4:6"],
-    ["And now abideth faith, hope, charity, these three; but the greatest of these is charity.", "1 Corinthians 13:13"],
-    ["The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?", "Psalm 27:1"],
+    ["I can do all things through Christ who strengthens me.", "Philippians 4:13"],
+    ["Trust in the LORD with all your heart, And lean not on your own understanding; In all your ways acknowledge Him, And He shall direct your paths.", "Proverbs 3:5–6"],
+    ["For I know the thoughts that I think toward you, says the LORD, thoughts of peace and not of evil, to give you a future and a hope.", "Jeremiah 29:11"],
+    ["But those who wait on the LORD Shall renew their strength; They shall mount up with wings like eagles, They shall run and not be weary, They shall walk and not faint.", "Isaiah 40:31"],
+    ["And we know that all things work together for good to those who love God, to those who are the called according to His purpose.", "Romans 8:28"],
+    ["Have I not commanded you? Be strong and of good courage; do not be afraid, nor be dismayed, for the LORD your God is with you wherever you go.", "Joshua 1:9"],
+    ["Be still, and know that I am God; I will be exalted among the nations, I will be exalted in the earth!", "Psalm 46:10"],
+    ["Come to Me, all you who labor and are heavy laden, and I will give you rest.", "Matthew 11:28"],
+    ["This is the day the LORD has made; We will rejoice and be glad in it.", "Psalm 118:24"],
+    ["Through the LORD’s mercies we are not consumed, Because His compassions fail not. They are new every morning; Great is Your faithfulness.", "Lamentations 3:22–23"],
+    ["Your word is a lamp to my feet And a light to my path.", "Psalm 119:105"],
+    ["Fear not, for I am with you; Be not dismayed, for I am your God. I will strengthen you, Yes, I will help you, I will uphold you with My righteous right hand.", "Isaiah 41:10"],
+    ["But seek first the kingdom of God and His righteousness, and all these things shall be added to you.", "Matthew 6:33"],
+    ["Be anxious for nothing, but in everything by prayer and supplication, with thanksgiving, let your requests be made known to God; and the peace of God, which surpasses all understanding, will guard your hearts and minds through Christ Jesus.", "Philippians 4:6–7"],
+    ["And now abide faith, hope, love, these three; but the greatest of these is love.", "1 Corinthians 13:13"],
+    ["The LORD is my light and my salvation; Whom shall I fear? The LORD is the strength of my life; Of whom shall I be afraid?", "Psalm 27:1"],
     ["Now faith is the substance of things hoped for, the evidence of things not seen.", "Hebrews 11:1"],
-    ["And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.", "Romans 12:2"],
-    ["But the fruit of the Spirit is love, joy, peace, longsuffering, gentleness, goodness, faith, meekness, temperance: against such there is no law.", "Galatians 5:22–23"],
-    ["For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.", "2 Timothy 1:7"],
-    ["Delight thyself also in the LORD; and he shall give thee the desires of thine heart.", "Psalm 37:4"],
-    ["Commit thy works unto the LORD, and thy thoughts shall be established.", "Proverbs 16:3"],
-    ["He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?", "Micah 6:8"],
-    ["Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.", "Matthew 5:16"],
-    ["Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.", "John 14:27"],
-    ["These things I have spoken unto you, that in me ye might have peace. In the world ye shall have tribulation: but be of good cheer; I have overcome the world.", "John 16:33"],
-    ["Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost.", "Romans 15:13"],
-    ["Casting all your care upon him; for he careth for you.", "1 Peter 5:7"],
-    ["O taste and see that the LORD is good: blessed is the man that trusteth in him.", "Psalm 34:8"],
-    ["I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.", "Psalm 121:1–2"],
-    ["Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee.", "Isaiah 26:3"],
-    ["The LORD is good, a strong hold in the day of trouble; and he knoweth them that trust in him.", "Nahum 1:7"],
-    ["Cast thy burden upon the LORD, and he shall sustain thee: he shall never suffer the righteous to be moved.", "Psalm 55:22"],
-    ["If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.", "James 1:5"],
-    ["He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.", "Psalm 91:1"],
-    ["Be strong and of a good courage, fear not, nor be afraid of them: for the LORD thy God, he it is that doth go with thee; he will not fail thee, nor forsake thee.", "Deuteronomy 31:6"],
-    ["For his anger endureth but a moment; in his favour is life: weeping may endure for a night, but joy cometh in the morning.", "Psalm 30:5"],
-    ["Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.", "2 Corinthians 5:17"],
-    ["Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD, my strength, and my redeemer.", "Psalm 19:14"],
-    ["The name of the LORD is a strong tower: the righteous runneth into it, and is safe.", "Proverbs 18:10"],
-    ["Thou wilt shew me the path of life: in thy presence is fulness of joy; at thy right hand there are pleasures for evermore.", "Psalm 16:11"],
-    ["Blessed are the peacemakers: for they shall be called the children of God.", "Matthew 5:9"],
-    ["Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.", "John 8:12"],
-    ["Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.", "John 14:6"],
-    ["We love him, because he first loved us.", "1 John 4:19"],
-    ["He that loveth not knoweth not God; for God is love.", "1 John 4:8"],
-    ["But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.", "Romans 5:8"],
-    ["Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name.", "Psalm 100:4"],
-    ["Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.", "1 Thessalonians 5:16–18"],
-    ["Jesus Christ the same yesterday, and to day, and for ever.", "Hebrews 13:8"],
-    ["I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well.", "Psalm 139:14"],
-    ["And Jesus looking upon them saith, With men it is impossible, but not with God: for with God all things are possible.", "Mark 10:27"],
-    ["The LORD thy God in the midst of thee is mighty; he will save, he will rejoice over thee with joy; he will rest in his love, he will joy over thee with singing.", "Zephaniah 3:17"],
-    ["Truly my soul waiteth upon God: from him cometh my salvation.", "Psalm 62:1"],
-    ["A friend loveth at all times, and a brother is born for adversity.", "Proverbs 17:17"],
-    ["And let us not be weary in well doing: for in due season we shall reap, if we faint not.", "Galatians 6:9"],
-    ["The LORD is nigh unto all them that call upon him, to all that call upon him in truth.", "Psalm 145:18"],
-    ["Therefore being justified by faith, we have peace with God through our Lord Jesus Christ.", "Romans 5:1"],
-    ["Wait on the LORD: be of good courage, and he shall strengthen thine heart: wait, I say, on the LORD.", "Psalm 27:14"],
-    ["A soft answer turneth away wrath: but grievous words stir up anger.", "Proverbs 15:1"],
-    ["Beloved, let us love one another: for love is of God; and every one that loveth is born of God, and knoweth God.", "1 John 4:7"],
-    ["God is our refuge and strength, a very present help in trouble.", "Psalm 46:1"],
-    ["Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened unto you.", "Matthew 7:7"],
+    ["And do not be conformed to this world, but be transformed by the renewing of your mind, that you may prove what is that good and acceptable and perfect will of God.", "Romans 12:2"],
+    ["But the fruit of the Spirit is love, joy, peace, longsuffering, kindness, goodness, faithfulness, gentleness, self-control. Against such there is no law.", "Galatians 5:22–23"],
+    ["For God has not given us a spirit of fear, but of power and of love and of a sound mind.", "2 Timothy 1:7"],
+    ["Delight yourself also in the LORD, And He shall give you the desires of your heart.", "Psalm 37:4"],
+    ["Commit your works to the LORD, And your thoughts will be established.", "Proverbs 16:3"],
+    ["He has shown you, O man, what is good; And what does the LORD require of you But to do justly, To love mercy, And to walk humbly with your God?", "Micah 6:8"],
+    ["Let your light so shine before men, that they may see your good works and glorify your Father in heaven.", "Matthew 5:16"],
+    ["Peace I leave with you, My peace I give to you; not as the world gives do I give to you. Let not your heart be troubled, neither let it be afraid.", "John 14:27"],
+    ["These things I have spoken to you, that in Me you may have peace. In the world you will have tribulation; but be of good cheer, I have overcome the world.", "John 16:33"],
+    ["Now may the God of hope fill you with all joy and peace in believing, that you may abound in hope by the power of the Holy Spirit.", "Romans 15:13"],
+    ["Casting all your care upon Him, for He cares for you.", "1 Peter 5:7"],
+    ["Oh, taste and see that the LORD is good; Blessed is the man who trusts in Him!", "Psalm 34:8"],
+    ["I will lift up my eyes to the hills—From whence comes my help? My help comes from the LORD, Who made heaven and earth.", "Psalm 121:1–2"],
+    ["You will keep him in perfect peace, Whose mind is stayed on You, Because he trusts in You.", "Isaiah 26:3"],
+    ["The LORD is good, A stronghold in the day of trouble; And He knows those who trust in Him.", "Nahum 1:7"],
+    ["Cast your burden on the LORD, And He shall sustain you; He shall never permit the righteous to be moved.", "Psalm 55:22"],
+    ["If any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach, and it will be given to him.", "James 1:5"],
+    ["He who dwells in the secret place of the Most High Shall abide under the shadow of the Almighty.", "Psalm 91:1"],
+    ["Be strong and of good courage, do not fear nor be afraid of them; for the LORD your God, He is the One who goes with you. He will not leave you nor forsake you.", "Deuteronomy 31:6"],
+    ["For His anger is but for a moment, His favor is for life; Weeping may endure for a night, But joy comes in the morning.", "Psalm 30:5"],
+    ["Therefore, if anyone is in Christ, he is a new creation; old things have passed away; behold, all things have become new.", "2 Corinthians 5:17"],
+    ["Let the words of my mouth and the meditation of my heart Be acceptable in Your sight, O LORD, my strength and my Redeemer.", "Psalm 19:14"],
+    ["The name of the LORD is a strong tower; The righteous run to it and are safe.", "Proverbs 18:10"],
+    ["You will show me the path of life; In Your presence is fullness of joy; At Your right hand are pleasures forevermore.", "Psalm 16:11"],
+    ["Blessed are the peacemakers, For they shall be called sons of God.", "Matthew 5:9"],
+    ["Then Jesus spoke to them again, saying, “I am the light of the world. He who follows Me shall not walk in darkness, but have the light of life.”", "John 8:12"],
+    ["Jesus said to him, “I am the way, the truth, and the life. No one comes to the Father except through Me.”", "John 14:6"],
+    ["We love Him because He first loved us.", "1 John 4:19"],
+    ["He who does not love does not know God, for God is love.", "1 John 4:8"],
+    ["But God demonstrates His own love toward us, in that while we were still sinners, Christ died for us.", "Romans 5:8"],
+    ["Enter into His gates with thanksgiving, And into His courts with praise. Be thankful to Him, and bless His name.", "Psalm 100:4"],
+    ["Rejoice always, pray without ceasing, in everything give thanks; for this is the will of God in Christ Jesus for you.", "1 Thessalonians 5:16–18"],
+    ["Jesus Christ is the same yesterday, today, and forever.", "Hebrews 13:8"],
+    ["I will praise You, for I am fearfully and wonderfully made; Marvelous are Your works, And that my soul knows very well.", "Psalm 139:14"],
+    ["But Jesus looked at them and said, “With men it is impossible, but not with God; for with God all things are possible.”", "Mark 10:27"],
+    ["The LORD your God in your midst, The Mighty One, will save; He will rejoice over you with gladness, He will quiet you with His love, He will rejoice over you with singing.", "Zephaniah 3:17"],
+    ["Truly my soul silently waits for God; From Him comes my salvation.", "Psalm 62:1"],
+    ["A friend loves at all times, And a brother is born for adversity.", "Proverbs 17:17"],
+    ["And let us not grow weary while doing good, for in due season we shall reap if we do not lose heart.", "Galatians 6:9"],
+    ["The LORD is near to all who call upon Him, To all who call upon Him in truth.", "Psalm 145:18"],
+    ["Therefore, having been justified by faith, we have peace with God through our Lord Jesus Christ.", "Romans 5:1"],
+    ["Wait on the LORD; Be of good courage, And He shall strengthen your heart; Wait, I say, on the LORD!", "Psalm 27:14"],
+    ["A soft answer turns away wrath, But a harsh word stirs up anger.", "Proverbs 15:1"],
+    ["Beloved, let us love one another, for love is of God; and everyone who loves is born of God and knows God.", "1 John 4:7"],
+    ["God is our refuge and strength, A very present help in trouble.", "Psalm 46:1"],
+    ["“Ask, and it will be given to you; seek, and you will find; knock, and it will be opened to you.”", "Matthew 7:7"],
   ];
   // "text — reference" (also accepts " - " or "|"); a line with no reference is shown without one
   const parseMine = (v) => (Array.isArray(v) ? v : String(v || "").split("\n")).map((l) => String(l).trim()).filter(Boolean)
@@ -680,7 +683,7 @@
       el.classList.add("vod");
       el.innerHTML = `<div class="vod-label">Verse of the day</div>
         <div class="vod-mid"><blockquote class="vod-text"><span class="vod-t"></span> <span class="vod-ref vod-ref-in"></span></blockquote><div class="vod-ref vod-ref-out"></div></div>`;
-      const mine = parseMine(o.mine), list = o.only_mine && mine.length ? mine : mine.concat(KJV);
+      const mine = parseMine(o.mine), list = o.only_mine && mine.length ? mine : mine.concat(NKJV);
       const text = el.querySelector(".vod-text"), mid = el.querySelector(".vod-mid");
       const base = () => (o.every === "hour" ? dayNo() * 24 + new Date().getHours() : dayNo());
       let shift = 0, shownFor = null;
@@ -697,7 +700,8 @@
       const draw = () => {
         const v = list[(((base() * 7919) % list.length) + shift + list.length) % list.length] || ["", ""];
         el.querySelector(".vod-t").textContent = v[0];
-        el.querySelectorAll(".vod-ref").forEach((r) => { r.textContent = v[1]; r.hidden = !v[1]; });
+        const ref = v[1] ? v[1] + (NKJV.includes(v) ? " NKJV" : "") : "";   // built-in verses are credited as NKJV
+        el.querySelectorAll(".vod-ref").forEach((r) => { r.textContent = ref; r.hidden = !ref; });
         shownFor = base(); fit();
       };
       el.addEventListener("click", () => { shift++; draw(); try { navigator.vibrate && navigator.vibrate(8); } catch {} });

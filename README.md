@@ -12,7 +12,7 @@
 > - **Approve / Reject** pending permission requests from the phone, and **⌨ Type** a message straight into a session. Typing goes into the session's own console window, so it works with the window minimised or in a background tab and never steals focus.
 > - **Clawd**, a pixel pet whose mood follows your sessions (napping, working, needs you, done, a little courtroom for risky commands, a ghost for deletes), with 5-hour and weekly token usage bars.
 > - **Activity feed**, a card that shows what a session is doing right now, newest first: commands it ran (with a line of output), files it edited (+/− lines), searches and reads. It follows the session that needs you or is working; tap a chip to pin one.
-> - **Verse of the Day**, a King James Version verse (built in, works offline) that changes daily or hourly; tap for another. Add your own verses in Settings, or show only yours.
+> - **Verse of the Day**, a New King James Version verse (65 built in, works offline) that changes daily or hourly; tap for another. Add your own verses in Settings, or show only yours. *Scripture taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved.*
 > - **Auto-snap.** When a session newly needs you, the phone jumps to the Claude page and wakes from its dimmed clock.
 > - **Upright layout.** With the phone standing up, the session keys take the full width, Clawd gets a big full-width card, short pages fill the screen, and a row of small buttons (e.g. Lock + Sleep) stretches to fill its row.
 > - **Big preview in Settings.** A **⤢ Big preview** button beside *Live preview* pops the phone out large, lying down or upright, with page buttons. It shows unsaved edits as you make them; Esc closes it.
