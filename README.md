@@ -13,6 +13,7 @@
 > - **Clawd**, a pixel pet whose mood follows your sessions (napping, working, needs you, done, a little courtroom for risky commands, a ghost for deletes), with 5-hour and weekly token usage bars.
 > - **Auto-snap.** When a session newly needs you, the phone jumps to the Claude page and wakes from its dimmed clock.
 > - **Upright layout.** With the phone standing up, the session keys take the full width, Clawd gets a big full-width card, short pages fill the screen, and a row of small buttons (e.g. Lock + Sleep) stretches to fill its row.
+> - **Big preview in Settings.** A **⤢ Big preview** button beside *Live preview* pops the phone out large, lying down or upright, with page buttons. It shows unsaved edits as you make them; Esc closes it.
 > - **Permissions.** A phone paired with the *buttons* role may Approve/Reject and Type; starting new sessions still needs the *full* role.
 >
 > **Install this fork** (needs Python **3.12**, because the `winsdk` dependency has no wheels for newer Pythons):
