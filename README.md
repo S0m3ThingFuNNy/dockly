@@ -4,6 +4,25 @@
 
 # Dockly: turn an old phone into a desk dashboard + control deck for your PC
 
+> [!NOTE]
+> **This is a fork** of [Dharma-09/dockly](https://github.com/Dharma-09/dockly) that turns the phone into a fuller **Claude Code control deck**. Everything below this note is the original README.
+>
+> **What this fork adds**
+> - **Claude page.** Swipe to it. Each running Claude Code session gets a big key colour-coded by status: yellow = needs you, blue = working, green = done, red = error, dim = idle. Tap a key to bring that session to the front on the PC.
+> - **Approve / Reject** pending permission requests from the phone, and **⌨ Type** a message straight into a session. Typing goes into the session's own console window, so it works with the window minimised or in a background tab and never steals focus.
+> - **Clawd**, a pixel pet whose mood follows your sessions (napping, working, needs you, done, a little courtroom for risky commands, a ghost for deletes), with 5-hour and weekly token usage bars.
+> - **Auto-snap.** When a session newly needs you, the phone jumps to the Claude page and wakes from its dimmed clock.
+> - **Upright layout.** With the phone standing up, the session keys take the full width, Clawd gets a big full-width card, short pages fill the screen, and a row of small buttons (e.g. Lock + Sleep) stretches to fill its row.
+> - **Permissions.** A phone paired with the *buttons* role may Approve/Reject and Type; starting new sessions still needs the *full* role.
+>
+> **Install this fork** (needs Python **3.12**, because the `winsdk` dependency has no wheels for newer Pythons):
+> ```powershell
+> git clone https://github.com/S0m3ThingFuNNy/dockly.git
+> pipx install --python 3.12 --editable .\dockly
+> dockly start
+> ```
+> Then add the **Claude session keys** and **Clawd** cards to a page in Settings. The fork's panel code lives in `panel/widgets.local.js` and `panel/extra.local.css`, so it stays separate from upstream changes (an editable install serves them straight from the clone).
+
 <p align="center">
   <a href="https://dharma-09.github.io/dockly/"><img src="https://raw.githubusercontent.com/Dharma-09/dockly/main/docs/img/social-preview.png" alt="Dockly: an old phone as a desk dashboard and control deck" width="820"></a>
 </p>

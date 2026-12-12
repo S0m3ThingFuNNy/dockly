@@ -56,7 +56,7 @@
   const data = (m) => (window.DOCKLY_DEMO ? DEMO() : (m && m.cc)) || null;
 
   W.cckeys = {
-    title: "Claude session keys", icon: "🎛️", size: { w: 12, h: 6 },
+    title: "Claude session keys", icon: "🎛️", size: { w: 12, h: 6 }, portrait: { cols: 4, rows: 3 },   // upright phone: full width, top half
     defaults: { showaction: true, snippets: true, autosnap: true },
     fields: [
       { key: "showaction", label: "Show Approve / Reject / New keys", type: "bool" },
@@ -132,10 +132,10 @@
       if (o.showaction === false) { acts.innerHTML = ""; el._ah = ""; return; }
       const waiting = (c.pending || []).filter((p) => !p.decision).length;
       const ah =
-        `<button class="cck-act allow${waiting ? "" : " cck-off"}" data-do="allow">✓ Approve${waiting ? ` <span class="cck-badge">${waiting}</span>` : ""}</button>
-         <button class="cck-act deny${waiting ? "" : " cck-off"}" data-do="deny">✕ Reject</button>
-         <button class="cck-act type${c.approve && sess.some((s) => s.kind !== "background") ? "" : " cck-off"}" data-do="type">⌨ Type</button>
-         <button class="cck-act new${c.launch ? "" : " cck-off"}" data-do="new">＋ New</button>`;
+        `<button class="cck-act allow${waiting ? "" : " cck-off"}" data-do="allow"><span class="cck-ai">✓</span><span class="cck-al">Approve</span>${waiting ? ` <span class="cck-badge">${waiting}</span>` : ""}</button>
+         <button class="cck-act deny${waiting ? "" : " cck-off"}" data-do="deny"><span class="cck-ai">✕</span><span class="cck-al">Reject</span></button>
+         <button class="cck-act type${c.approve && sess.some((s) => s.kind !== "background") ? "" : " cck-off"}" data-do="type"><span class="cck-ai">⌨</span><span class="cck-al">Type</span></button>
+         <button class="cck-act new${c.launch ? "" : " cck-off"}" data-do="new"><span class="cck-ai">＋</span><span class="cck-al">New</span></button>`;
       if (el._ah !== ah) { el._ah = ah; acts.innerHTML = ah; }
     },
   };
@@ -310,7 +310,7 @@
   }
 
   W.ccpet = {
-    title: "Clawd (pixel pet)", icon: "🐾", size: { w: 6, h: 6 },
+    title: "Clawd (pixel pet)", icon: "🐾", size: { w: 6, h: 6 }, portrait: { cols: 4, rows: 3 },   // upright phone: a full-width strip, pet beside its stats
     defaults: { five_budget: 0, week_budget: 0 },
     fields: [
       { key: "five_budget", label: "5-hour budget, million tokens (0 = just show usage)", type: "number", min: 0, max: 1000 },
@@ -417,4 +417,35 @@
   Patched.prototype = _WS.prototype;
   try { Object.getOwnPropertyNames(_WS).forEach((k) => { try { Patched[k] = _WS[k]; } catch {} }); } catch {}
   window.WebSocket = Patched;
+})();
+
+
+/* ---- Upright phone polish: a row of small buttons that does not fill its row is widened to fill it ----
+   (portrait re-flows every page into 4 columns; e.g. Lock + Sleep used to sit in half a row) */
+(function () {
+  const grid = document.getElementById("grid") || document.querySelector(".grid");
+  if (!grid) return;
+  let busy = false;
+  const fill = () => {
+    if (busy || !document.body.classList.contains("portrait")) return;
+    busy = true;
+    const cards = [...grid.children];
+    cards.forEach((c) => { if (c._lpSpan) { c.style.gridColumn = c._lpSpan; c._lpSpan = null; } });   // undo the last pass
+    const rows = new Map();                                     // group the cards by the row they start on
+    cards.forEach((c) => { const t = c.offsetTop; (rows.get(t) || rows.set(t, []).get(t)).push(c); });
+    rows.forEach((row) => {
+      const spans = row.map((c) => parseInt((c.style.gridColumn.match(/span (\d+)/) || [])[1], 10) || 1);
+      const used = spans.reduce((a, b) => a + b, 0);
+      if (used >= 4 || !spans.every((n) => n === 1)) return;   // only rows made purely of 1-wide buttons
+      row.forEach((c, i) => {
+        const w = Math.floor(4 / row.length) + (i < 4 % row.length ? 1 : 0);
+        c._lpSpan = c.style.gridColumn; c.style.gridColumn = `span ${w}`; c.classList.add("lp-wide");
+      });
+    });
+    busy = false;
+  };
+  const kick = () => requestAnimationFrame(() => requestAnimationFrame(fill));
+  new MutationObserver(kick).observe(grid, { childList: true });
+  window.addEventListener("resize", kick);
+  kick();
 })();
