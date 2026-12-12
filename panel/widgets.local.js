@@ -55,6 +55,15 @@
   });
   const data = (m) => (window.DOCKLY_DEMO ? DEMO() : (m && m.cc)) || null;
 
+  // Claude writes Markdown; the key shows a one-line gist, so drop the markup (**bold**, `code`, # headings, [links](url), bullets)
+  const plain = (t) => String(t)
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|`|~~)(?=\S)([^\n]*?\S)\1/g, "$2")
+    .replace(/(^|[^\w*])([*_])(?=\S)([^\n*_]*?\S)\2(?![\w*])/g, "$1$3")   // single * or _ only at word edges (keeps my_var and 2*3)
+    .replace(/^\s{0,3}(#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s?)/gm, "")
+    .replace(/\s+/g, " ").trim();
+
   W.cckeys = {
     title: "Claude session keys", icon: "🎛️", size: { w: 12, h: 6 }, portrait: { cols: 4, rows: 3 },   // upright phone: full width, top half
     defaults: { showaction: true, snippets: true, autosnap: true },
@@ -122,7 +131,7 @@
         return `<button class="cck-key ${esc(s.state)}" data-id="${esc(s.id)}">
             <span class="cck-k-top"><b class="cck-k-name">${esc(s.name)}</b>${s.kind === "background" ? `<span class="cck-k-bg">bg</span>` : ""}</span>
             <span class="cck-k-state">${esc(STATE[s.state] || s.state)}</span>
-            ${o.snippets !== false && s.claude ? `<span class="cck-k-snip">${esc(s.claude)}</span>` : ""}
+            ${o.snippets !== false && s.claude ? `<span class="cck-k-snip">${esc(plain(s.claude))}</span>` : ""}
             <span class="cck-k-foot"><span>${s.model ? esc(modelName(s.model)) : ""}</span><span>${fmt(s.tokens)} · ctx ${pct}%</span></span>
             <span class="cck-k-bar"><i style="width:${pct}%"></i></span>
           </button>`;
